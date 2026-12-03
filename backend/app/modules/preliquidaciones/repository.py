@@ -80,6 +80,12 @@ def reparto_vigente(session: Session, propiedad_id: UUID) -> dict[UUID, Decimal]
     return {r.propietario_id: r.porcentaje for r in session.connection().execute(stmt)}
 
 
+def nombres_propietarios(session: Session, ids: list[UUID]) -> dict[UUID, str]:
+    """{propietario_id: nombre} actual, para congelarlo en el snapshot al generar."""
+    stmt = select(_propietario.c.id, _propietario.c.nombre).where(_propietario.c.id.in_(ids))
+    return {r.id: r.nombre for r in session.connection().execute(stmt)}
+
+
 def siguiente_version(session: Session, propiedad_id: UUID, periodo: date) -> int:
     """Versión máxima + 1, o 1 si es la primera (RN-22)."""
     stmt = (select(func.coalesce(func.max(_cabecera.c.version), 0) + 1)
@@ -106,12 +112,13 @@ def insertar_cabecera(session: Session, propiedad_id: UUID, periodo: date, versi
 
 
 def insertar_detalle(session: Session, preliquidacion_id: UUID,
-                     filas: list[tuple[UUID, Decimal]]) -> None:
-    """filas: [(concepto_id, importe)]."""
+                     filas: list[tuple[UUID, str, Decimal]]) -> None:
+    """filas: [(concepto_id, concepto_nombre, importe)]. El nombre se congela acá."""
     if filas:
         session.connection().execute(insert(_detalle), [
-            {"preliquidacion_id": preliquidacion_id, "concepto_id": c, "importe": i}
-            for c, i in filas
+            {"preliquidacion_id": preliquidacion_id, "concepto_id": c,
+             "concepto_nombre": n, "importe": i}
+            for c, n, i in filas
         ])
 
 
@@ -126,12 +133,13 @@ def insertar_advertencias(session: Session, preliquidacion_id: UUID,
 
 
 def insertar_reparto(session: Session, preliquidacion_id: UUID,
-                     cuotas: list[tuple[UUID, Decimal, Decimal]]) -> None:
-    """cuotas: [(propietario_id, porcentaje_aplicado, importe_correspondiente)]."""
+                     cuotas: list[tuple[UUID, str, Decimal, Decimal]]) -> None:
+    """cuotas: [(propietario_id, propietario_nombre, porcentaje_aplicado,
+    importe_correspondiente)]. El nombre se congela acá."""
     session.connection().execute(insert(_reparto), [
         {"preliquidacion_id": preliquidacion_id, "propietario_id": p,
-         "porcentaje_aplicado": pct, "importe_correspondiente": imp}
-        for p, pct, imp in cuotas
+         "propietario_nombre": n, "porcentaje_aplicado": pct, "importe_correspondiente": imp}
+        for p, n, pct, imp in cuotas
     ])
 
 
@@ -157,8 +165,9 @@ def id_vigente(session: Session, propiedad_id: UUID, periodo: date) -> UUID | No
 def obtener(session: Session, preliquidacion_id: UUID) -> dict | None:
     """Cabecera, detalle, advertencias y reparto de una versión, tal como se guardaron.
 
-    Solo lee las 4 tablas del snapshot (más los nombres de concepto y propietario): nunca
-    `auditoria` ni `importe_mensual`, así una corrección posterior no la altera.
+    Solo lee las 4 tablas del snapshot, sin JOIN con los maestros: los nombres de concepto y
+    de propietario salen de lo congelado al generar. Nunca lee `auditoria`, `importe_mensual`,
+    `concepto` ni `propietario`, así una corrección o un renombre posterior no la altera.
     """
     conn = session.connection()
     cabecera = conn.execute(
@@ -168,10 +177,10 @@ def obtener(session: Session, preliquidacion_id: UUID) -> dict | None:
         return None
 
     detalle = conn.execute(
-        select(_detalle.c.concepto_id, _concepto.c.nombre.label("concepto"), _detalle.c.importe)
-        .select_from(_detalle.join(_concepto, _concepto.c.id == _detalle.c.concepto_id))
+        select(_detalle.c.concepto_id, _detalle.c.concepto_nombre.label("concepto"),
+               _detalle.c.importe)
         .where(_detalle.c.preliquidacion_id == preliquidacion_id)
-        .order_by(_concepto.c.nombre)
+        .order_by(_detalle.c.concepto_nombre)
     ).mappings().all()
 
     advertencias = conn.execute(
@@ -181,9 +190,8 @@ def obtener(session: Session, preliquidacion_id: UUID) -> dict | None:
     ).mappings().all()
 
     reparto = conn.execute(
-        select(_reparto.c.propietario_id, _propietario.c.nombre, _reparto.c.porcentaje_aplicado,
-               _reparto.c.importe_correspondiente)
-        .select_from(_reparto.join(_propietario, _propietario.c.id == _reparto.c.propietario_id))
+        select(_reparto.c.propietario_id, _reparto.c.propietario_nombre.label("nombre"),
+               _reparto.c.porcentaje_aplicado, _reparto.c.importe_correspondiente)
         .where(_reparto.c.preliquidacion_id == preliquidacion_id)
         .order_by(_reparto.c.propietario_id)
     ).mappings().all()

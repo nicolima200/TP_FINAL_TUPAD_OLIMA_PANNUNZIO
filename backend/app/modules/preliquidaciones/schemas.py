@@ -19,7 +19,7 @@ class DetalleOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     concepto_id: UUID
-    concepto: str  # nombre del concepto, leído con join desde `concepto`
+    concepto: str  # nombre del concepto congelado en el snapshot al generar la versión
     importe: Importe
 
 
@@ -34,7 +34,7 @@ class RepartoOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     propietario_id: UUID
-    nombre: str  # leído con join desde `propietario`
+    nombre: str  # nombre del propietario congelado en el snapshot al generar la versión
     porcentaje_aplicado: Porcentaje
     importe_correspondiente: Importe
 

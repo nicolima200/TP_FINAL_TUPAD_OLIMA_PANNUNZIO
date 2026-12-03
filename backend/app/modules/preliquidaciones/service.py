@@ -9,6 +9,8 @@ Pasos, en una sola transacción:
  3. Advertencias: las de variación (las mismas de la vista previa, HU-10), una
     `pendiente_confirmado` por pendiente (RN-18) y `total_negativo` si corresponde (RN-20).
  4. Reparto con `repartir` (B5): copia el porcentaje vigente y calcula cada importe (RN-21).
+    El detalle y el reparto guardan también el nombre del concepto y del propietario
+    vigentes en ese momento: una versión histórica se lee sin JOIN con los maestros.
  5. Versión = máxima + 1 (RN-22); si otra generación simultánea tomó la misma, 409.
  6. Auditoría y commit (RN-24).
 Las advertencias nunca bloquean (RN-17).
@@ -73,8 +75,9 @@ def generar(session: Session, usuario_id: UUID, datos: PreliquidacionCrear) -> P
 
     # 2. Detalle y total (RN-19) ------------------------------------------------
     cargados = [f for f in filas if f["estado"] == "cargado"]
-    detalle = [(f["concepto_id"], f["importe"]) for f in cargados]
-    total = sum((i for _, i in detalle), Decimal("0.00"))
+    # El nombre del concepto se congela en el snapshot junto con el importe.
+    detalle = [(f["concepto_id"], f["concepto"], f["importe"]) for f in cargados]
+    total = sum((i for _, _, i in detalle), Decimal("0.00"))
 
     # 3. Advertencias (RN-15 a RN-18, RN-20) ------------------------------------
     advertencias = [(a.tipo, a.detalle)
@@ -86,7 +89,10 @@ def generar(session: Session, usuario_id: UUID, datos: PreliquidacionCrear) -> P
         advertencias.append(("total_negativo", f"El importe total es negativo: {total:.2f}"))
 
     # 4. Reparto (RN-21) --------------------------------------------------------
-    cuotas = [(c.propietario_id, c.porcentaje, c.importe) for c in repartir(total, porcentajes)]
+    # El nombre del propietario también se congela en el snapshot.
+    nombres = repository.nombres_propietarios(session, list(porcentajes))
+    cuotas = [(c.propietario_id, nombres[c.propietario_id], c.porcentaje, c.importe)
+              for c in repartir(total, porcentajes)]
 
     # 5. Versión y snapshot (RN-22) ---------------------------------------------
     version = repository.siguiente_version(session, propiedad_id, periodo)
