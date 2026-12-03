@@ -16,8 +16,8 @@ Unidad Z3 del [plan de implementación](plan_implementacion.md). Para cada crite
 | Con prueba automática | 47 |
 | Solo con verificación manual | 1 (HU-09, criterio 5: confirmación en pantalla) |
 | Sin cubrir | 0 |
-| Tests automáticos del backend | 338, en 24 archivos |
-| Resultado | **338 passed, 0 failed** (sección 5) |
+| Tests automáticos del backend | 341, en 25 archivos |
+| Resultado | **341 passed, 0 failed** sobre la versión `v1.0.2` (sección 5) |
 
 Además de la prueba automática, 36 de los 48 criterios tienen una verificación manual sobre el sistema desplegado.
 
@@ -157,6 +157,7 @@ Cubren reglas transversales del plan y de la arquitectura.
 | Atomicidad: si falla la auditoría, no queda nada a medias | `importes/test_cargar_importe.py::test_si_falla_la_auditoria_no_queda_nada` y los tests `..._si_falla_la_auditoria_...` de HU-09 y HU-13 |
 | Dos generaciones simultáneas: una recibe 409 `version_en_conflicto` y no quedan filas sueltas | `preliquidaciones/test_generar.py::test_choque_de_version_responde_409_sin_dejar_nada_a_medias` |
 | Importes como cadena decimal, nunca `float` | `importes/test_cargar_importe.py::test_importe_como_numero_se_rechaza_con_422`, `importes/test_corregir_importe.py::test_importe_como_numero_se_rechaza_con_422`, `advertencias/test_calculo.py::test_todo_en_decimal_sin_float`, `reparto/test_repartir.py::test_todo_en_decimal_con_dos_decimales` |
+| Nombres congelados en el snapshot (RN-19, RN-21): renombrar un concepto o un propietario no cambia una versión ya generada, y una versión nueva usa los nombres nuevos | `preliquidaciones/test_nombres_congelados.py` (3 casos) |
 | El operador no gestiona usuarios (RN-02) | `test_auth.py::test_operador_rechazado_por_require_admin`, `usuarios/test_usuarios.py::test_operador_recibe_403_y_no_se_crea_nada` · manual [G1-B-20](evidencia/gate1-b/G1-B-20-operador-sin-permiso.png) |
 
 ## 4. Inventario de tests por archivo
@@ -182,21 +183,22 @@ Casos ejecutados por `pytest` (un test parametrizado cuenta una vez por caso).
 | `importes/test_corregir_importe.py` | B8 | 10 |
 | `preliquidaciones/test_nueva_version.py` | B9 | 14 |
 | `cross/test_gate1.py` | Gate 1 | 2 |
-| **Total** | | **338** |
+| `preliquidaciones/test_nombres_congelados.py` | Cierre (#52) | 3 |
+| **Total** | | **341** |
 
 ## 5. Comandos ejecutados y resultado
 
-Ejecutados sobre `main` en el commit `eb2f593`.
+Versión: **`v1.0.2`**. Los comandos se ejecutaron sobre el commit `9ed5869` de `main`, el último cambio de código antes del tag: el PR que cierra #55, el último antes del tag, solo modifica documentación, así que el código y los tests de `v1.0.2` son exactamente estos. Además, la CI vuelve a correr la suite sobre el commit del tag.
 
-Entorno: Windows con PowerShell, Python 3.13, PostgreSQL local descartable (base terminada en `_test`) y Node con las dependencias de `package-lock.json`.
+Entorno: clon limpio del repositorio, Linux, Python 3.13, PostgreSQL 16 local descartable (base terminada en `_test`) y Node 22. Las dependencias se instalaron desde cero con `pip install -r requirements.txt` y `npm ci`.
 
 ### Backend
 
 ```text
-> cd backend
-> pytest
+$ cd backend
+$ python -m pytest
 ...
-======================= 338 passed, 1 warning in 33.60s =======================
+======================= 341 passed, 1 warning in 12.09s ========================
 ```
 
 La única advertencia es de una librería (`starlette.testclient` recomienda instalar `httpx2`) y no afecta los resultados.
@@ -204,26 +206,24 @@ La única advertencia es de una librería (`starlette.testclient` recomienda ins
 ### Frontend
 
 ```text
-> cd frontend
-> npm run lint
+$ cd frontend
+$ npm run lint
 
 > frontend@0.0.0 lint
 > eslint .
 
-> npx tsc -b
+$ npx tsc -b
 (sin salida: no hay errores de tipos)
 
-> npx vite build
+$ npx vite build
 vite v8.3.8 building client environment for production...
-✓ 288 modules transformed.
-dist/index.html                  0.39 kB │ gzip:   0.27 kB
-dist/assets/index-Dg3p8QD-.js  709.68 kB │ gzip: 197.86 kB
-
-(!) Some chunks are larger than 500 kB after minification.
-✓ built in 700ms
+✓ 279 modules transformed.
+dist/index.html                  0.38 kB │ gzip:  0.26 kB
+dist/assets/index-6svOO9PG.js  250.98 kB │ gzip: 79.89 kB
+✓ built in 455ms
 ```
 
-Lint y chequeo de tipos sin errores. El build termina bien; el aviso de tamaño se comenta en la sección 6.
+Lint y chequeo de tipos sin errores. El build termina bien y sin avisos.
 
 ### CI
 
@@ -237,4 +237,4 @@ Cada PR corre `pytest`, la regeneración y comparación de `docs/openapi.json`, 
 4. **Aviso de duplicado (HU-08, criterio 2).** En el recorrido del Gate 1 el rechazo funcionaba, pero el aviso en pantalla desaparecía casi al instante (issue #36). Se corrigió en el PR #40: ahora el aviso queda visible hasta cerrarlo.
 5. **Concurrencia simulada.** El choque de dos generaciones simultáneas se prueba forzando el mismo número de versión, en lugar de lanzar dos requests en paralelo: así el resultado es siempre el mismo.
 6. **Limpieza del snapshot en los tests.** Las tablas de la preliquidación no se pueden modificar. Para limpiar después de cada test, los tests apagan los triggers solo en su conexión a la base de pruebas (`session_replication_role = replica`). Nunca se hace fuera de los tests.
-7. **Tamaño del bundle del frontend.** El build avisa que el JavaScript de la aplicación pesa unos 710 kB (198 kB comprimido), por encima del umbral de 500 kB que sugiere Vite. No es un error: la aplicación se construye y funciona. Queda como mejora posible dividir el código por pantalla (*code splitting*) para que la primera carga sea más rápida.
+7. **Tamaño del bundle del frontend.** En la ejecución de la sección 5 el JavaScript de la aplicación pesa 251 kB (80 kB comprimido) y Vite no muestra avisos. Una ejecución anterior en Windows había informado 710 kB y el aviso de más de 500 kB; compilando el mismo código fuente con `npm ci` en un entorno limpio el resultado es 251 kB, así que esa diferencia vino del entorno de aquella ejecución y no del código. Dividir el código por pantalla (*code splitting*) sigue siendo una mejora posible para la primera carga.
