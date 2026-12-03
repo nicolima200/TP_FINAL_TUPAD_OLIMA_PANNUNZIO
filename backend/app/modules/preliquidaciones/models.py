@@ -48,6 +48,7 @@ class PreliquidacionDetalle(SQLModel, table=True):
     id: UUID | None = _id_generado()
     preliquidacion_id: UUID
     concepto_id: UUID
+    concepto_nombre: str  # nombre congelado al generar la versión (no el del catálogo actual)
     importe: Decimal = _dinero()
 
 
@@ -66,5 +67,6 @@ class Reparto(SQLModel, table=True):
     id: UUID | None = _id_generado()
     preliquidacion_id: UUID
     propietario_id: UUID
+    propietario_nombre: str  # nombre congelado al generar la versión
     porcentaje_aplicado: Decimal = Field(sa_column=Column(Numeric(5, 2), nullable=False))
     importe_correspondiente: Decimal = _dinero()

@@ -191,10 +191,14 @@ CREATE TABLE preliquidacion (
 
 -- Detalle inmutable: concepto y importe aplicado en esta version.
 -- Incluye los conceptos en estado 'cargado' (importe 0 incluido).
+-- concepto_nombre congela el nombre que tenia el concepto al generar la version:
+-- si el concepto se renombra despues, la version historica conserva el original.
+-- concepto_id queda como referencia al catalogo.
 CREATE TABLE preliquidacion_detalle (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     preliquidacion_id UUID NOT NULL REFERENCES preliquidacion(id),
     concepto_id      UUID NOT NULL REFERENCES concepto(id),
+    concepto_nombre  TEXT NOT NULL,
     importe          NUMERIC(14,2) NOT NULL,
     UNIQUE (preliquidacion_id, concepto_id)
 );
@@ -220,10 +224,13 @@ CREATE TABLE preliquidacion_advertencia (
 -- ultimo propietario (mayor id, orden determinista) absorbe el resto de
 -- centavos para que el reparto sume exactamente importe_total.
 -- importe_correspondiente puede ser negativo (total negativo).
+-- propietario_nombre congela el nombre que tenia el propietario al generar la
+-- version; propietario_id queda como referencia.
 CREATE TABLE reparto (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     preliquidacion_id       UUID NOT NULL REFERENCES preliquidacion(id),
     propietario_id          UUID NOT NULL REFERENCES propietario(id),
+    propietario_nombre      TEXT NOT NULL,
     porcentaje_aplicado     NUMERIC(5,2)  NOT NULL
                             CHECK (porcentaje_aplicado > 0 AND porcentaje_aplicado <= 100),
     importe_correspondiente NUMERIC(14,2) NOT NULL,
