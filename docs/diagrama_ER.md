@@ -114,6 +114,7 @@ erDiagram
         uuid id PK
         uuid preliquidacion_id FK
         uuid concepto_id FK
+        text concepto_nombre "nombre congelado al generar la version"
         numeric importe
     }
 
@@ -128,6 +129,7 @@ erDiagram
         uuid id PK
         uuid preliquidacion_id FK
         uuid propietario_id FK
+        text propietario_nombre "nombre congelado al generar la version"
         numeric porcentaje_aplicado
         numeric importe_correspondiente
     }

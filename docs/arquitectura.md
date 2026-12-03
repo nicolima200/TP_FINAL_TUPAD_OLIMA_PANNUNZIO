@@ -185,6 +185,8 @@ Se eligió Supabase como PostgreSQL administrado, en lugar de una instancia prop
 
 **Inmutabilidad del snapshot.** Las filas de `preliquidacion`, `preliquidacion_detalle`, `preliquidacion_advertencia` y `reparto` nunca se actualizan ni se borran. Las claves foráneas hacia `preliquidacion` no usan `ON DELETE CASCADE`, y un trigger rechaza `UPDATE`, `DELETE` y `TRUNCATE` sobre esas cuatro tablas. El trigger protege de errores de la aplicación; no pretende impedir que un superusuario lo deshabilite a propósito.
 
+**Nombres congelados en el snapshot.** Además de los importes y los porcentajes, el snapshot guarda el nombre del concepto (`preliquidacion_detalle.concepto_nombre`) y el del propietario (`reparto.propietario_nombre`) tal como eran al generar la versión. Los IDs se conservan como referencia al catálogo, pero al consultar una versión histórica los nombres salen del propio snapshot y no de un JOIN con las tablas maestras: si después se renombra un concepto o un propietario, las versiones anteriores siguen mostrando el nombre original, y solo las versiones nuevas usan el nombre actual.
+
 **Reparto.**
 
 - `propiedad_propietario` guarda el porcentaje vigente de cada propietario en la propiedad, con `UNIQUE (propiedad_id, propietario_id)`.
