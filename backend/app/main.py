@@ -27,7 +27,7 @@ async def lifespan(_: FastAPI):
     db.dispose_engine()  # el engine se crea la primera vez que se usa
 
 
-app = FastAPI(title="Preliquidación de alquileres", lifespan=lifespan)
+app = FastAPI(title="Preliquidación de alquileres", version="1.0.2", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
