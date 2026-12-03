@@ -139,7 +139,7 @@ createdb preliquidacion_test
 python -m pytest
 ```
 
-Resultado esperado: `338 passed`.
+Resultado esperado: `341 passed`.
 
 Para correr solo una parte:
 

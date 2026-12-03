@@ -52,7 +52,7 @@ El sistema permite:
  
 > **Aviso de arranque en frío.** El backend en Render se duerme cuando no tiene tráfico y la primera petición puede tardar hasta cerca de un minuto. Antes de usar el sistema o de mostrarlo, abrí `/health` en el navegador y esperá a que responda; después el frontend anda con normalidad.
  
-**Versión entregada:** tag v1.0.1. Los tres componentes desplegados corresponden al commit de ese tag.
+**Versión entregada:** tag v1.0.2. Los tres componentes desplegados corresponden al commit de ese tag.
  
 ---
  
@@ -68,7 +68,7 @@ Hay dos formas de comprobar que el sistema funciona sin depender de los integran
  
 **B. Solo las pruebas automáticas, en local (no necesita Supabase)**
  
-Requisitos: Python 3.13 y PostgreSQL. Seguir el paso **2. Backend** de [Ejecución en local](#ejecución-en-local) hasta `cp .env.example .env` y después [Pruebas y contrato de la API](#pruebas-y-contrato-de-la-api). Solo hace falta completar `TEST_DATABASE_URL`. Resultado esperado: `338 passed`.
+Requisitos: Python 3.13 y PostgreSQL. Seguir el paso **2. Backend** de [Ejecución en local](#ejecución-en-local) hasta `cp .env.example .env` y después [Pruebas y contrato de la API](#pruebas-y-contrato-de-la-api). Solo hace falta completar `TEST_DATABASE_URL`. Resultado esperado: `341 passed`.
  
 Este camino se verificó el 20/11/2026 sobre un clon limpio del repositorio, siguiendo únicamente este README.
  
