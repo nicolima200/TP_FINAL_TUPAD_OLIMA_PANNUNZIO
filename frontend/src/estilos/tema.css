@@ -300,3 +300,46 @@ th {
   --border-radius: var(--radio);
   font-family: var(--fuente);
 }
+
+/* --- Formularios y pantalla de login ---------------------------------------- */
+
+.tarjeta {
+  padding: 1.5rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+.campo input,
+.campo select {
+  width: 100%;
+  font-weight: 400;
+}
+.login-pagina {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+}
+.login-tarjeta {
+  width: min(100%, 24rem);
+}
+.login-tarjeta h1 {
+  margin-bottom: 0.25rem;
+}
+.login-subtitulo {
+  margin: 0 0 1.5rem;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+.login-boton {
+  width: 100%;
+  margin-top: 0.5rem;
+}
