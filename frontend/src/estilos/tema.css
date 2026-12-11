@@ -1,0 +1,351 @@
+/* Tema "petróleo y arena". Todos los colores salen de las variables de :root. */
+:root {
+  --fondo: #f3ece0;
+  --superficie: #fbf7ee;
+  --borde: #ded3be;
+  --borde-fuerte: #c9bda3;
+  --arena-hover: #efe6d6;
+  --texto: #16343b;
+  --texto-suave: #5e7378;
+  --primario: #1f6f78;
+  --primario-hover: #185a62;
+  --primario-texto: #ffffff;
+  --barra: #16343b;
+  --foco: #1f6f78;
+
+  --ok-fondo: #d5e8e4;
+  --ok-texto: #165a55;
+  --pendiente-fondo: #f5ddb5;
+  --pendiente-texto: #80500a;
+  --nocorresponde-fondo: #e5dfd1;
+  --nocorresponde-texto: #5c5a4c;
+  --error-fondo: #f7d9d4;
+  --error-texto: #8a2a1f;
+  --info-fondo: #d9e7ea;
+  --info-texto: #16505a;
+
+  --radio: 8px;
+  --fuente-titulo: Georgia, 'Times New Roman', serif;
+  --fuente: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* --- Base: afecta a todos los elementos, sin tocar cada pantalla ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--fuente-titulo);
+  font-weight: 500;
+  color: var(--texto);
+}
+h1 {
+  font-size: 1.6rem;
+  margin: 0 0 1rem;
+}
+h2 {
+  font-size: 1.3rem;
+}
+h3 {
+  font-size: 1.1rem;
+}
+
+a {
+  color: var(--primario);
+}
+
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  color: var(--texto);
+}
+button:hover:not(:disabled) {
+  background: var(--arena-hover);
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  background: #ffffff;
+  color: var(--texto);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+}
+th,
+td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+
+/* --- Botones con variante ---------------------------------------------------- */
+
+.btn-primario {
+  background: var(--primario);
+  border-color: var(--primario);
+  color: var(--primario-texto);
+}
+.btn-primario:hover:not(:disabled) {
+  background: var(--primario-hover);
+}
+.btn-peligro {
+  background: var(--error-texto);
+  border-color: var(--error-texto);
+  color: #ffffff;
+}
+.btn-peligro:hover:not(:disabled) {
+  background: #6f2018;
+}
+
+/* --- Encabezado y contenido (Layout) ---------------------------------------- */
+
+.barra {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  background: var(--barra);
+  color: var(--fondo);
+}
+.barra :focus-visible {
+  outline-color: var(--fondo);
+}
+.barra-nav {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.barra-nav a {
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radio);
+  color: var(--fondo);
+  text-decoration: none;
+}
+.barra-nav a:hover {
+  background: rgba(243, 236, 224, 0.14);
+}
+.barra-nav a.activo {
+  background: var(--fondo);
+  color: var(--barra);
+  font-weight: 500;
+}
+.barra-usuario {
+  font-size: 0.85rem;
+  color: #c9d6d4;
+}
+.barra button {
+  background: transparent;
+  border-color: rgba(243, 236, 224, 0.5);
+  color: var(--fondo);
+}
+.barra button:hover:not(:disabled) {
+  background: rgba(243, 236, 224, 0.14);
+}
+.contenido {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+}
+
+/* --- Etiquetas de estado del checklist -------------------------------------- */
+
+.estado {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.estado-cargado {
+  background: var(--ok-fondo);
+  color: var(--ok-texto);
+}
+.estado-pendiente {
+  background: var(--pendiente-fondo);
+  color: var(--pendiente-texto);
+}
+.estado-nocorresponde {
+  background: var(--nocorresponde-fondo);
+  color: var(--nocorresponde-texto);
+}
+
+/* --- Aviso dentro de la pantalla (componente Aviso) ------------------------- */
+
+.aviso {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0.75rem 0;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radio);
+  font-size: 0.95rem;
+}
+.aviso-icono {
+  font-weight: 700;
+  line-height: 1.5;
+}
+.aviso-titulo {
+  display: block;
+  font-weight: 600;
+}
+.aviso-info {
+  background: var(--info-fondo);
+  color: var(--info-texto);
+}
+.aviso-exito {
+  background: var(--ok-fondo);
+  color: var(--ok-texto);
+}
+.aviso-advertencia {
+  background: var(--pendiente-fondo);
+  color: var(--pendiente-texto);
+}
+.aviso-error {
+  background: var(--error-fondo);
+  color: var(--error-texto);
+}
+
+/* --- Diálogo de confirmación (componente ConfirmDialog) --------------------- */
+
+.dialogo-fondo {
+  position: fixed;
+  inset: 0;
+  background: rgba(22, 52, 59, 0.55);
+}
+.dialogo {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 28rem);
+  max-height: 85vh;
+  overflow: auto;
+  padding: 1.5rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+.dialogo-titulo {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+.dialogo-texto {
+  margin: 0 0 0.75rem;
+  color: var(--texto-suave);
+}
+.dialogo-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+/* --- Toasts (sonner) --------------------------------------------------------- */
+
+/* Las variables van en el toast mismo: sonner define las suyas en el contenedor y,
+   al estar más cerca, las del toast ganan. */
+[data-sonner-toast] {
+  --normal-bg: var(--superficie);
+  --normal-text: var(--texto);
+  --normal-border: var(--borde-fuerte);
+  --success-bg: var(--ok-fondo);
+  --success-text: var(--ok-texto);
+  --success-border: var(--ok-texto);
+  --error-bg: var(--error-fondo);
+  --error-text: var(--error-texto);
+  --error-border: var(--error-texto);
+  --border-radius: var(--radio);
+  font-family: var(--fuente);
+}
+
+/* --- Formularios y pantalla de login ---------------------------------------- */
+
+.tarjeta {
+  padding: 1.5rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+.campo input,
+.campo select {
+  width: 100%;
+  font-weight: 400;
+}
+.login-pagina {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+}
+.login-tarjeta {
+  width: min(100%, 24rem);
+}
+.login-tarjeta h1 {
+  margin-bottom: 0.25rem;
+}
+.login-subtitulo {
+  margin: 0 0 1.5rem;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+.login-boton {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+/* --- Filas de tabla apagadas (por ejemplo, usuarios dados de baja) ---------- */
+
+.fila-inactiva td {
+  color: var(--texto-suave);
+}

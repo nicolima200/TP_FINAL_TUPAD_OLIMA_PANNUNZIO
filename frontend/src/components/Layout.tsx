@@ -7,18 +7,18 @@ export function Layout() {
 
   return (
     <div>
-      <header style={{ display: 'flex', gap: '1rem', alignItems: 'center', padding: '0.75rem 1rem', borderBottom: '1px solid #ccc' }}>
-        <nav style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', flex: 1 }}>
+      <header className="barra">
+        <nav className="barra-nav">
           {NAVEGACION.map((item) => (
-            <Link key={item.to} to={item.to} activeProps={{ style: { fontWeight: 'bold' } }}>
+            <Link key={item.to} to={item.to} activeProps={{ className: 'activo' }}>
               {item.etiqueta}
             </Link>
           ))}
         </nav>
-        <span>{session?.user.email}</span>
+        <span className="barra-usuario">{session?.user.email}</span>
         <button onClick={() => void cerrarSesion()}>Cerrar sesión</button>
       </header>
-      <main style={{ padding: '1rem' }}>
+      <main className="contenido">
         <Outlet />
       </main>
     </div>
