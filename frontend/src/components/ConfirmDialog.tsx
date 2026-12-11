@@ -1,5 +1,5 @@
 import * as AlertDialog from '@radix-ui/react-alert-dialog'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 
 interface Props {
   abierto: boolean
@@ -19,8 +19,10 @@ interface Props {
 }
 
 /**
- * Diálogo de confirmación (Radix AlertDialog). Se cierra con Esc o con "Cancelar",
- * y el foco vuelve al botón que lo abrió.
+ * Diálogo de confirmación (Radix AlertDialog). Se cierra con Esc o con "Cancelar".
+ * Al cerrarse, el foco vuelve al elemento que lo tenía al abrirlo (normalmente el botón que
+ * lo abrió). Se guarda a mano porque el diálogo se controla desde afuera con `abierto`:
+ * Radix solo devuelve el foco cuando se abre con su propio `AlertDialog.Trigger`.
  * El botón de confirmar NO cierra el diálogo por sí solo: quien lo usa lo cierra
  * cuando la acción termina bien (por ejemplo en el `onSuccess` de la mutación).
  */
@@ -36,6 +38,8 @@ export function ConfirmDialog({
   pendiente = false,
   peligro = false,
 }: Props) {
+  const elementoPrevio = useRef<HTMLElement | null>(null)
+
   return (
     <AlertDialog.Root
       open={abierto}
@@ -45,7 +49,17 @@ export function ConfirmDialog({
     >
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="dialogo-fondo" />
-        <AlertDialog.Content className="dialogo">
+        <AlertDialog.Content
+          className="dialogo"
+          onOpenAutoFocus={() => {
+            // Se dispara justo antes de que el foco entre al diálogo: acá todavía está en el botón.
+            elementoPrevio.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+          }}
+          onCloseAutoFocus={(evento) => {
+            evento.preventDefault()
+            elementoPrevio.current?.focus()
+          }}
+        >
           <AlertDialog.Title className="dialogo-titulo">{titulo}</AlertDialog.Title>
           <AlertDialog.Description className="dialogo-texto">{descripcion}</AlertDialog.Description>
           {children}
