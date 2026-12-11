@@ -6,6 +6,7 @@ import {
   getCoreRowModel,
   useReactTable,
 } from '@tanstack/react-table'
+import { Aviso } from '../../components/Aviso'
 import { Cargando } from '../../components/Cargando'
 import { ApiError } from '../../services/api'
 // checklist y preliquidaciones son los dos de B: se reutiliza la lista de propiedades.
@@ -45,7 +46,7 @@ export function PreliquidacionesPantalla() {
   })
 
   if (propiedades.isPending) return <Cargando />
-  if (propiedades.isError) return <p role="alert">{textoError(propiedades.error)}</p>
+  if (propiedades.isError) return <Aviso tipo="error">{textoError(propiedades.error)}</Aviso>
 
   return (
     <section>
@@ -76,7 +77,7 @@ export function PreliquidacionesPantalla() {
                 ))}
               </select>
               {field.state.meta.errors.length > 0 && (
-                <span role="alert" style={{ display: 'block', color: 'crimson' }}>
+                <span role="alert" style={{ display: 'block', color: 'var(--error-texto)' }}>
                   {field.state.meta.errors.join(', ')}
                 </span>
               )}
@@ -93,7 +94,7 @@ export function PreliquidacionesPantalla() {
               <br />
               <input type="month" value={field.state.value} onChange={(e) => field.handleChange(e.target.value)} />
               {field.state.meta.errors.length > 0 && (
-                <span role="alert" style={{ display: 'block', color: 'crimson' }}>
+                <span role="alert" style={{ display: 'block', color: 'var(--error-texto)' }}>
                   {field.state.meta.errors.join(', ')}
                 </span>
               )}
@@ -122,7 +123,7 @@ function Historial({ propiedadId, periodo }: Seleccion) {
   const [elegida, setElegida] = useState<string | null>(null)
 
   if (versiones.isPending) return <Cargando />
-  if (versiones.isError) return <p role="alert">{textoError(versiones.error)}</p>
+  if (versiones.isError) return <Aviso tipo="error">{textoError(versiones.error)}</Aviso>
   if (versiones.data.length === 0) {
     return <p style={{ marginTop: '1.5rem' }}>Todavía no se generó ninguna preliquidación para este período.</p>
   }
@@ -142,7 +143,7 @@ function Historial({ propiedadId, periodo }: Seleccion) {
 function DetalleVersion({ id, vigente }: { id: string; vigente: boolean }) {
   const version = useVersion(id)
   if (version.isPending) return <Cargando />
-  if (version.isError) return <p role="alert">{textoError(version.error)}</p>
+  if (version.isError) return <Aviso tipo="error">{textoError(version.error)}</Aviso>
   return <ResumenPreliquidacion preliquidacion={version.data} vigente={vigente} />
 }
 
@@ -165,7 +166,12 @@ function TablaVersiones({ versiones, vigenteId, mostrada, onVer }: TablaProps) {
       cell: (i) => (
         <span>
           {i.getValue()}
-          {i.row.original.id === vigenteId && <strong style={{ color: '#15803d' }}> (vigente)</strong>}
+          {i.row.original.id === vigenteId && (
+            <>
+              {' '}
+              <span className="estado estado-cargado">vigente</span>
+            </>
+          )}
         </span>
       ),
     }),
