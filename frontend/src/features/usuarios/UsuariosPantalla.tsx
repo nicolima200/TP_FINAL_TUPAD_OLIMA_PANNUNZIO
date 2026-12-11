@@ -8,8 +8,11 @@ import {
   useReactTable,
   type SortingState,
 } from '@tanstack/react-table'
+import { Aviso } from '../../components/Aviso'
 import { Cargando } from '../../components/Cargando'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ApiError } from '../../services/api'
+import { avisarError, avisarExito } from '../../services/avisos'
 import { useActualizarUsuario, useCrearUsuario, useDarDeBaja, useUsuarios } from './queries'
 import type { Rol, UsuarioOut } from './tipos'
 
@@ -50,18 +53,10 @@ function textoError(error: unknown): string {
   return 'Ocurrió un error inesperado.'
 }
 
-function MensajeError({ error }: { error: unknown }) {
-  return (
-    <p role="alert" style={{ color: 'crimson' }}>
-      {textoError(error)}
-    </p>
-  )
-}
-
 function ErrorDeCampo({ errores }: { errores: unknown[] }) {
   if (errores.length === 0) return null
   return (
-    <span role="alert" style={{ display: 'block', color: 'crimson' }}>
+    <span role="alert" style={{ display: 'block', color: 'var(--error-texto)' }}>
       {errores.map(String).join(', ')}
     </span>
   )
@@ -74,7 +69,7 @@ export function UsuariosPantalla() {
   const [editando, setEditando] = useState<UsuarioOut | null>(null)
 
   if (usuarios.isPending) return <Cargando />
-  if (usuarios.isError) return <MensajeError error={usuarios.error} />
+  if (usuarios.isError) return <Aviso tipo="error">{textoError(usuarios.error)}</Aviso>
 
   return (
     <section>
@@ -104,18 +99,17 @@ export function UsuariosPantalla() {
 
 function FormularioAlta() {
   const crear = useCrearUsuario()
-  const [creado, setCreado] = useState<string | null>(null)
 
   const form = useForm({
     defaultValues: { email: '', nombre: '', rol: 'operador' as Rol, contrasena: '' },
     onSubmit: async ({ value, formApi }) => {
-      setCreado(null)
       try {
         const usuario = await crear.mutateAsync(value)
-        setCreado(usuario.email)
+        avisarExito('Usuario creado', usuario.email)
         formApi.reset()
-      } catch {
-        // el error queda en crear.error y se muestra abajo; el formulario conserva lo escrito
+      } catch (error) {
+        // El formulario conserva lo escrito para que se pueda corregir y reintentar.
+        avisarError('No se pudo crear el usuario', textoError(error))
       }
     },
   })
@@ -127,6 +121,7 @@ function FormularioAlta() {
         e.stopPropagation()
         void form.handleSubmit()
       }}
+      className="tarjeta"
       style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', flexWrap: 'wrap' }}
     >
       <form.Field
@@ -212,7 +207,7 @@ function FormularioAlta() {
       </form.Field>
 
       <div style={{ alignSelf: 'flex-end' }}>
-        <button type="submit" disabled={crear.isPending}>
+        <button type="submit" className="btn-primario" disabled={crear.isPending}>
           {crear.isPending ? 'Creando…' : 'Crear usuario'}
         </button>
       </div>
@@ -222,8 +217,6 @@ function FormularioAlta() {
           La contraseña inicial la define el administrador. No se pide cambiarla en el primer
           ingreso: pasásela a la persona por un canal seguro.
         </small>
-        {crear.isError && <MensajeError error={crear.error} />}
-        {creado && <p role="status">Usuario {creado} creado.</p>}
       </div>
     </form>
   )
@@ -239,9 +232,10 @@ function FormularioEdicion({ usuario, onTerminar }: { usuario: UsuarioOut; onTer
     onSubmit: async ({ value }) => {
       try {
         await actualizar.mutateAsync({ id: usuario.id, datos: value })
+        avisarExito('Usuario actualizado', usuario.email)
         onTerminar()
-      } catch {
-        // el error queda en actualizar.error y se muestra abajo
+      } catch (error) {
+        avisarError('No se pudieron guardar los cambios', textoError(error))
       }
     },
   })
@@ -253,9 +247,10 @@ function FormularioEdicion({ usuario, onTerminar }: { usuario: UsuarioOut; onTer
         e.stopPropagation()
         void form.handleSubmit()
       }}
+      className="tarjeta"
       style={{ marginTop: '2rem' }}
     >
-      <h2>Editar {usuario.email}</h2>
+      <h2 style={{ marginTop: 0 }}>Editar {usuario.email}</h2>
       <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
         <form.Field
           name="nombre"
@@ -297,7 +292,7 @@ function FormularioEdicion({ usuario, onTerminar }: { usuario: UsuarioOut; onTer
         </form.Field>
 
         <div style={{ alignSelf: 'flex-end', display: 'flex', gap: '0.5rem' }}>
-          <button type="submit" disabled={actualizar.isPending}>
+          <button type="submit" className="btn-primario" disabled={actualizar.isPending}>
             {actualizar.isPending ? 'Guardando…' : 'Guardar'}
           </button>
           <button type="button" onClick={onTerminar}>
@@ -305,7 +300,6 @@ function FormularioEdicion({ usuario, onTerminar }: { usuario: UsuarioOut; onTer
           </button>
         </div>
       </div>
-      {actualizar.isError && <MensajeError error={actualizar.error} />}
     </form>
   )
 }
@@ -323,12 +317,21 @@ function TablaUsuarios({ usuarios, onEditar }: TablaProps) {
   'use no memo'
   const [sorting, setSorting] = useState<SortingState>([])
   const baja = useDarDeBaja()
+  // Usuario para el que se pidió la baja: mientras no sea null, el diálogo está abierto.
+  const [aBaja, setABaja] = useState<UsuarioOut | null>(null)
 
-  const confirmarBaja = (u: UsuarioOut) => {
-    // La baja es lógica (el usuario no se borra), pero deja de poder entrar al sistema.
-    if (window.confirm(`¿Dar de baja a ${u.email}? Ya no va a poder ingresar al sistema.`)) {
-      baja.mutate(u.id)
-    }
+  const confirmarBaja = () => {
+    if (!aBaja) return
+    baja.mutate(aBaja.id, {
+      onSuccess: () => {
+        setABaja(null)
+        avisarExito('Usuario dado de baja', aBaja.email)
+      },
+      onError: (error) => {
+        setABaja(null)
+        avisarError('No se pudo dar de baja', textoError(error))
+      },
+    })
   }
 
   const columnas = useMemo(
@@ -338,7 +341,12 @@ function TablaUsuarios({ usuarios, onEditar }: TablaProps) {
       col.accessor('rol', { header: 'Rol', cell: (i) => ETIQUETA_ROL[i.getValue()] }),
       col.accessor('activo', {
         header: 'Estado',
-        cell: (i) => (i.getValue() ? 'Activo' : 'De baja'),
+        cell: (i) =>
+          i.getValue() ? (
+            <span className="estado estado-cargado">Activo</span>
+          ) : (
+            <span className="estado estado-nocorresponde">De baja</span>
+          ),
       }),
       col.display({
         id: 'acciones',
@@ -351,7 +359,7 @@ function TablaUsuarios({ usuarios, onEditar }: TablaProps) {
                 Editar
               </button>
               {u.activo && (
-                <button type="button" disabled={baja.isPending} onClick={() => confirmarBaja(u)}>
+                <button type="button" disabled={baja.isPending} onClick={() => setABaja(u)}>
                   Dar de baja
                 </button>
               )}
@@ -360,8 +368,6 @@ function TablaUsuarios({ usuarios, onEditar }: TablaProps) {
         },
       }),
     ],
-    // confirmarBaja cambia en cada render; las columnas solo dependen de lo que usan.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [onEditar, baja.isPending],
   )
 
@@ -398,7 +404,7 @@ function TablaUsuarios({ usuarios, onEditar }: TablaProps) {
         </thead>
         <tbody>
           {tabla.getRowModel().rows.map((fila) => (
-            <tr key={fila.id} style={fila.original.activo ? undefined : { opacity: 0.6 }}>
+            <tr key={fila.id} className={fila.original.activo ? undefined : 'fila-inactiva'}>
               {fila.getVisibleCells().map((celda) => (
                 <td key={celda.id}>{flexRender(celda.column.columnDef.cell, celda.getContext())}</td>
               ))}
@@ -406,7 +412,22 @@ function TablaUsuarios({ usuarios, onEditar }: TablaProps) {
           ))}
         </tbody>
       </table>
-      {baja.isError && <MensajeError error={baja.error} />}
+      <ConfirmDialog
+        abierto={aBaja !== null}
+        onAbiertoChange={(abierto) => {
+          if (!abierto) setABaja(null)
+        }}
+        titulo="Dar de baja al usuario"
+        descripcion={
+          aBaja
+            ? `${aBaja.email} ya no va a poder ingresar al sistema. La baja es lógica: el usuario no se borra.`
+            : ''
+        }
+        etiquetaConfirmar="Dar de baja"
+        peligro
+        pendiente={baja.isPending}
+        onConfirmar={confirmarBaja}
+      />
     </>
   )
 }
