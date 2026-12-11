@@ -1,4 +1,5 @@
 import { useForm } from '@tanstack/react-form'
+import { avisarError, avisarExito } from '../../services/avisos'
 import { textoError } from './textoError'
 import { useActualizarPropiedad, useCrearPropiedad } from './queries'
 import type { Propiedad } from './tipos'
@@ -29,10 +30,25 @@ export function PropiedadForm({ propiedad, onTerminar }: Props) {
       if (propiedad) {
         actualizar.mutate(
           { id: propiedad.id, datos: { ...datos, estado: value.estado } },
-          { onSuccess: onTerminar },
+          {
+            onSuccess: () => {
+              avisarExito('Propiedad actualizada', datos.direccion)
+              onTerminar()
+            },
+            onError: (error) => avisarError('No se pudo guardar la propiedad', textoError(error, 'guardar la propiedad')),
+          },
         )
       } else {
-        crear.mutate({ ...datos, estado: 'activa' }, { onSuccess: onTerminar })
+        crear.mutate(
+          { ...datos, estado: 'activa' },
+          {
+            onSuccess: () => {
+              avisarExito('Propiedad creada', datos.direccion)
+              onTerminar()
+            },
+            onError: (error) => avisarError('No se pudo crear la propiedad', textoError(error, 'crear la propiedad')),
+          },
+        )
       }
     },
   })
@@ -44,6 +60,7 @@ export function PropiedadForm({ propiedad, onTerminar }: Props) {
         e.stopPropagation()
         void form.handleSubmit()
       }}
+      className="tarjeta"
       style={{ display: 'grid', gap: '0.5rem', maxWidth: '28rem', margin: '0.75rem 0' }}
     >
       <form.Field
@@ -63,7 +80,7 @@ export function PropiedadForm({ propiedad, onTerminar }: Props) {
               style={{ display: 'block', width: '100%' }}
             />
             {field.state.meta.errors.length > 0 && (
-              <span role="alert" style={{ color: 'crimson' }}>
+              <span role="alert" style={{ display: 'block', color: 'var(--error-texto)' }}>
                 {field.state.meta.errors.join(', ')}
               </span>
             )}
@@ -106,18 +123,13 @@ export function PropiedadForm({ propiedad, onTerminar }: Props) {
       )}
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-        <button type="submit" disabled={mutacion.isPending}>
+        <button type="submit" className="btn-primario" disabled={mutacion.isPending}>
           {mutacion.isPending ? 'Guardando…' : propiedad ? 'Guardar cambios' : 'Crear propiedad'}
         </button>
         <button type="button" onClick={onTerminar} disabled={mutacion.isPending}>
           Cancelar
         </button>
       </div>
-      {mutacion.isError && (
-        <p role="alert" style={{ color: 'crimson', margin: 0 }}>
-          {textoError(mutacion.error, 'guardar la propiedad')}
-        </p>
-      )}
     </form>
   )
 }

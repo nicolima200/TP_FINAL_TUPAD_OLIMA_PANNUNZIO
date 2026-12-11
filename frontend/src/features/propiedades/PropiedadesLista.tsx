@@ -9,9 +9,11 @@ import {
 } from '@tanstack/react-table'
 import { PlantillaEditor } from '../plantilla/PlantillaEditor'
 import { RepartoEditor } from './RepartoEditor'
+import { Aviso } from '../../components/Aviso'
 import { Cargando } from '../../components/Cargando'
 import { PropiedadForm } from './PropiedadForm'
 import { usePropiedades } from './queries'
+import { textoError } from './textoError'
 import type { Propiedad } from './tipos'
 
 const col = createColumnHelper<Propiedad>()
@@ -49,7 +51,15 @@ export function PropiedadesLista() {
   const columnas = [
     col.accessor('direccion', { header: 'Dirección' }),
     col.accessor('localidad', { header: 'Localidad', cell: (i) => i.getValue() ?? '—' }),
-    col.accessor('estado', { header: 'Estado' }),
+    col.accessor('estado', {
+      header: 'Estado',
+      cell: (i) =>
+        i.getValue() === 'activa' ? (
+          <span className="estado estado-cargado">Activa</span>
+        ) : (
+          <span className="estado estado-nocorresponde">Inactiva</span>
+        ),
+    }),
     col.accessor('fecha_alta', {
       header: 'Fecha de alta',
       cell: (i) => new Date(i.getValue()).toLocaleDateString('es-AR'),
@@ -79,14 +89,15 @@ export function PropiedadesLista() {
   })
 
   if (isPending) return <Cargando />
-  if (isError) return <p role="alert">No se pudieron cargar las propiedades: {error.message}</p>
+  if (isError) return <Aviso tipo="error">{textoError(error, 'cargar las propiedades')}</Aviso>
 
   const enEdicion = data.find((p) => p.id === formulario)
 
   return (
     <section aria-labelledby="titulo-propiedades">
       <h2 id="titulo-propiedades">Propiedades</h2>
-      <button type="button" onClick={() => abrirFormulario('nueva')} disabled={formulario === 'nueva'}>
+      <button type="button" className="btn-primario" onClick={() => abrirFormulario('nueva')}
+        disabled={formulario === 'nueva'}>
         Nueva propiedad
       </button>
 
@@ -122,7 +133,7 @@ export function PropiedadesLista() {
           </thead>
           <tbody>
             {tabla.getRowModel().rows.map((fila) => (
-              <tr key={fila.id}>
+              <tr key={fila.id} className={fila.original.estado === 'activa' ? undefined : 'fila-inactiva'}>
                 {fila.getVisibleCells().map((celda) => (
                   <td key={celda.id}>{flexRender(celda.column.columnDef.cell, celda.getContext())}</td>
                 ))}

@@ -1,4 +1,5 @@
 import { useForm } from '@tanstack/react-form'
+import { avisarError, avisarExito } from '../../services/avisos'
 import { textoError } from './textoError'
 import { useActualizarPropietario, useCrearPropietario } from './queries'
 import type { Propietario } from './tipos'
@@ -32,9 +33,24 @@ export function PropietarioForm({ propietario, onTerminar }: Props) {
         telefono: vacioANull(value.telefono),
       }
       if (propietario) {
-        actualizar.mutate({ id: propietario.id, datos }, { onSuccess: onTerminar })
+        actualizar.mutate(
+          { id: propietario.id, datos },
+          {
+            onSuccess: () => {
+              avisarExito('Propietario actualizado', datos.nombre)
+              onTerminar()
+            },
+            onError: (error) => avisarError('No se pudo guardar el propietario', textoError(error, 'guardar el propietario')),
+          },
+        )
       } else {
-        crear.mutate(datos, { onSuccess: onTerminar })
+        crear.mutate(datos, {
+          onSuccess: () => {
+            avisarExito('Propietario creado', datos.nombre)
+            onTerminar()
+          },
+          onError: (error) => avisarError('No se pudo crear el propietario', textoError(error, 'crear el propietario')),
+        })
       }
     },
   })
@@ -63,6 +79,7 @@ export function PropietarioForm({ propietario, onTerminar }: Props) {
         e.stopPropagation()
         void form.handleSubmit()
       }}
+      className="tarjeta"
       style={{ display: 'grid', gap: '0.5rem', maxWidth: '28rem', margin: '0.75rem 0' }}
     >
       <form.Field
@@ -82,7 +99,7 @@ export function PropietarioForm({ propietario, onTerminar }: Props) {
               style={{ display: 'block', width: '100%' }}
             />
             {field.state.meta.errors.length > 0 && (
-              <span role="alert" style={{ color: 'crimson' }}>
+              <span role="alert" style={{ display: 'block', color: 'var(--error-texto)' }}>
                 {field.state.meta.errors.join(', ')}
               </span>
             )}
@@ -94,18 +111,13 @@ export function PropietarioForm({ propietario, onTerminar }: Props) {
       {campoOpcional('telefono', 'Teléfono')}
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-        <button type="submit" disabled={mutacion.isPending}>
+        <button type="submit" className="btn-primario" disabled={mutacion.isPending}>
           {mutacion.isPending ? 'Guardando…' : propietario ? 'Guardar cambios' : 'Crear propietario'}
         </button>
         <button type="button" onClick={onTerminar} disabled={mutacion.isPending}>
           Cancelar
         </button>
       </div>
-      {mutacion.isError && (
-        <p role="alert" style={{ color: 'crimson', margin: 0 }}>
-          {textoError(mutacion.error, 'guardar el propietario')}
-        </p>
-      )}
     </form>
   )
 }
