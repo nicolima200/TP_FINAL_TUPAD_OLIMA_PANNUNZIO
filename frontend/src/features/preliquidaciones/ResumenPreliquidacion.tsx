@@ -1,10 +1,19 @@
+import { Aviso } from '../../components/Aviso'
 import type { PreliquidacionOut, TipoAdvertencia } from './tipos'
 
-const ETIQUETA_ADVERTENCIA: Record<TipoAdvertencia, string> = {
-  variacion_inusual: '⚠ Variación inusual',
-  sin_referencia: 'ℹ Sin referencia',
-  total_negativo: '⚠ Total negativo',
-  pendiente_confirmado: '⚠ Pendiente confirmado',
+// El tipo de Aviso define color y símbolo; sin_referencia es solo informativa.
+const TIPO_AVISO: Record<TipoAdvertencia, 'advertencia' | 'info'> = {
+  variacion_inusual: 'advertencia',
+  sin_referencia: 'info',
+  total_negativo: 'advertencia',
+  pendiente_confirmado: 'advertencia',
+}
+
+const TITULO: Record<TipoAdvertencia, string> = {
+  variacion_inusual: 'Variación inusual',
+  sin_referencia: 'Sin referencia',
+  total_negativo: 'Total negativo',
+  pendiente_confirmado: 'Pendiente confirmado',
 }
 
 // Los importes viajan como cadenas decimales: se muestran tal cual, nunca como float.
@@ -19,13 +28,24 @@ interface Props {
 /** Una versión de la preliquidación: cabecera, detalle, advertencias y reparto. */
 export function ResumenPreliquidacion({ preliquidacion: p, vigente }: Props) {
   return (
-    <article style={{ border: `1px solid ${vigente ? '#15803d' : '#d1d5db'}`, padding: '1rem', marginTop: '1rem' }}>
+    // La vigente se distingue por el borde y por la etiqueta, no solo por el color.
+    <article
+      className="tarjeta"
+      style={{ marginTop: '1rem', ...(vigente ? { borderColor: 'var(--ok-texto)', borderWidth: 2 } : {}) }}
+    >
       <h3 style={{ marginTop: 0 }}>
         Versión {p.version} · total {pesos(p.importe_total)}
-        {vigente === true && <span style={{ color: '#15803d' }}> · vigente</span>}
-        {vigente === false && <span style={{ color: '#6b7280' }}> · reemplazada por una versión posterior</span>}
+        {vigente === true && (
+          <>
+            {' '}
+            <span className="estado estado-cargado">vigente</span>
+          </>
+        )}
+        {vigente === false && (
+          <span style={{ color: 'var(--texto-suave)' }}> · reemplazada por una versión posterior</span>
+        )}
       </h3>
-      <p style={{ fontSize: '0.9em', color: '#6b7280' }}>
+      <p style={{ fontSize: '0.9em', color: 'var(--texto-suave)' }}>
         Generada el {new Date(p.generado_en).toLocaleString('es-AR')}. Es un resumen para revisar,
         no la liquidación oficial.
       </p>
@@ -56,13 +76,11 @@ export function ResumenPreliquidacion({ preliquidacion: p, vigente }: Props) {
       {p.advertencias.length === 0 ? (
         <p>Sin advertencias.</p>
       ) : (
-        <ul>
-          {p.advertencias.map((a, i) => (
-            <li key={i}>
-              <strong>{ETIQUETA_ADVERTENCIA[a.tipo]}</strong> {a.detalle}
-            </li>
-          ))}
-        </ul>
+        p.advertencias.map((a, i) => (
+          <Aviso key={i} tipo={TIPO_AVISO[a.tipo]} titulo={TITULO[a.tipo]}>
+            {a.detalle}
+          </Aviso>
+        ))
       )}
 
       <h4>Reparto</h4>
