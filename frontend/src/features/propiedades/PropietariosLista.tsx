@@ -7,9 +7,11 @@ import {
   useReactTable,
   type SortingState,
 } from '@tanstack/react-table'
+import { Aviso } from '../../components/Aviso'
 import { Cargando } from '../../components/Cargando'
 import { PropietarioForm } from './PropietarioForm'
 import { usePropietarios } from './queries'
+import { textoError } from './textoError'
 import type { Propietario } from './tipos'
 
 const col = createColumnHelper<Propietario>()
@@ -50,14 +52,15 @@ export function PropietariosLista() {
   })
 
   if (isPending) return <Cargando />
-  if (isError) return <p role="alert">No se pudieron cargar los propietarios: {error.message}</p>
+  if (isError) return <Aviso tipo="error">{textoError(error, 'cargar los propietarios')}</Aviso>
 
   const enEdicion = data.find((p) => p.id === formulario)
 
   return (
-    <section aria-labelledby="titulo-propietarios">
+    <section aria-labelledby="titulo-propietarios" style={{ marginTop: '2.5rem' }}>
       <h2 id="titulo-propietarios">Propietarios</h2>
-      <button type="button" onClick={() => setFormulario('nuevo')} disabled={formulario === 'nuevo'}>
+      <button type="button" className="btn-primario" onClick={() => setFormulario('nuevo')}
+        disabled={formulario === 'nuevo'}>
         Nuevo propietario
       </button>
 

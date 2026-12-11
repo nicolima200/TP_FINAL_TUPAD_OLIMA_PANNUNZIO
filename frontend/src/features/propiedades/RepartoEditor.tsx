@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { Aviso } from '../../components/Aviso'
 import { Cargando } from '../../components/Cargando'
+import { avisarError, avisarExito } from '../../services/avisos'
 import { useGuardarReparto, usePropietarios, useReparto } from './queries'
 import { textoError } from './textoError'
 import type { RepartoVigente } from './tipos'
@@ -19,7 +21,7 @@ interface Props {
 export function RepartoEditor({ propiedadId, direccion, onTerminar }: Props) {
   const reparto = useReparto(propiedadId)
   if (reparto.isPending) return <Cargando />
-  if (reparto.isError) return <p role="alert">{textoError(reparto.error, 'cargar el reparto')}</p>
+  if (reparto.isError) return <Aviso tipo="error">{textoError(reparto.error, 'cargar el reparto')}</Aviso>
   // key: si el reparto cambia en el servidor, las filas se vuelven a armar desde cero.
   return (
     <FilasReparto key={JSON.stringify(reparto.data)} propiedadId={propiedadId}
@@ -58,12 +60,18 @@ function FilasReparto({ propiedadId, direccion, inicial, onTerminar }: FilasProp
   const guardarReparto = () =>
     guardar.mutate(
       filas.map((f, i) => ({ propietario_id: f.propietario_id, porcentaje: aTexto(centesimas[i]!) })),
-      { onSuccess: onTerminar },
+      {
+        onSuccess: () => {
+          avisarExito('Reparto guardado', direccion)
+          onTerminar()
+        },
+        onError: (error) => avisarError('No se pudo guardar el reparto', textoError(error, 'guardar el reparto')),
+      },
     )
 
   return (
-    <section aria-label={`Reparto de ${direccion}`}>
-      <h3>Reparto de {direccion}</h3>
+    <section aria-label={`Reparto de ${direccion}`} className="tarjeta" style={{ margin: '0.75rem 0' }}>
+      <h3 style={{ marginTop: 0 }}>Reparto de {direccion}</h3>
       {filas.length === 0 && <p>Esta propiedad todavía no tiene propietarios.</p>}
       <table>
         <tbody>
@@ -94,14 +102,18 @@ function FilasReparto({ propiedadId, direccion, inicial, onTerminar }: FilasProp
         {libres.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
       </select>
 
-      <p role="status">
+      {/* La suma está siempre a la vista: verde si da 100, ámbar mientras falte o sobre. */}
+      <Aviso tipo={sumaOk ? 'exito' : 'advertencia'}>
         Suma: <strong>{aTexto(suma)} %</strong>{' '}
-        {sumaOk ? '✓' : suma < 10000 ? `(faltan ${aTexto(10000 - suma)})` : `(sobran ${aTexto(suma - 10000)})`}
-      </p>
-      {hayInvalidas && <p role="alert">Cada porcentaje debe ser mayor que 0 y hasta 100, con hasta 2 decimales.</p>}
-      {guardar.isError && <p role="alert">{textoError(guardar.error, 'guardar el reparto')}</p>}
+        {sumaOk ? '' : suma < 10000 ? `(faltan ${aTexto(10000 - suma)})` : `(sobran ${aTexto(suma - 10000)})`}
+      </Aviso>
+      {hayInvalidas && (
+        <Aviso tipo="error">Cada porcentaje debe ser mayor que 0 y hasta 100, con hasta 2 decimales.</Aviso>
+      )}
 
-      <button type="button" onClick={guardarReparto} disabled={!puedeGuardar}>Guardar reparto</button>{' '}
+      <button type="button" className="btn-primario" onClick={guardarReparto} disabled={!puedeGuardar}>
+        Guardar reparto
+      </button>{' '}
       <button type="button" onClick={onTerminar} disabled={guardar.isPending}>Cancelar</button>
     </section>
   )
