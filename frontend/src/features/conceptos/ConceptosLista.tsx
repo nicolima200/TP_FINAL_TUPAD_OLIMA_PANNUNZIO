@@ -7,9 +7,11 @@ import {
   useReactTable,
   type SortingState,
 } from '@tanstack/react-table'
+import { Aviso } from '../../components/Aviso'
 import { Cargando } from '../../components/Cargando'
 import { ConceptoForm } from './ConceptoForm'
 import { useConceptos } from './queries'
+import { textoError } from './textoError'
 import type { Concepto } from './tipos'
 
 const col = createColumnHelper<Concepto>()
@@ -55,14 +57,15 @@ export function ConceptosLista() {
   })
 
   if (isPending) return <Cargando />
-  if (isError) return <p role="alert">No se pudieron cargar los conceptos: {error.message}</p>
+  if (isError) return <Aviso tipo="error">{textoError(error, 'cargar los conceptos')}</Aviso>
 
   const enEdicion = data.find((c) => c.id === formulario)
 
   return (
     <section aria-labelledby="titulo-conceptos">
       <h2 id="titulo-conceptos">Catálogo de conceptos</h2>
-      <button type="button" onClick={() => setFormulario('nuevo')} disabled={formulario === 'nuevo'}>
+      <button type="button" className="btn-primario" onClick={() => setFormulario('nuevo')}
+        disabled={formulario === 'nuevo'}>
         Nuevo concepto
       </button>
 

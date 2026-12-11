@@ -1,4 +1,5 @@
 import { useForm } from '@tanstack/react-form'
+import { avisarError, avisarExito } from '../../services/avisos'
 import { useActualizarConcepto, useCrearConcepto } from './queries'
 import { textoError } from './textoError'
 import type { Concepto } from './tipos'
@@ -41,9 +42,24 @@ export function ConceptoForm({ concepto, onTerminar }: Props) {
         umbral_variacion_pct: normalizar(value.umbral) || null,
       }
       if (concepto) {
-        actualizar.mutate({ id: concepto.id, datos }, { onSuccess: onTerminar })
+        actualizar.mutate(
+          { id: concepto.id, datos },
+          {
+            onSuccess: () => {
+              avisarExito('Concepto actualizado', datos.nombre)
+              onTerminar()
+            },
+            onError: (error) => avisarError('No se pudo guardar el concepto', textoError(error, 'guardar el concepto')),
+          },
+        )
       } else {
-        crear.mutate(datos, { onSuccess: onTerminar })
+        crear.mutate(datos, {
+          onSuccess: () => {
+            avisarExito('Concepto creado', datos.nombre)
+            onTerminar()
+          },
+          onError: (error) => avisarError('No se pudo crear el concepto', textoError(error, 'crear el concepto')),
+        })
       }
     },
   })
@@ -55,6 +71,7 @@ export function ConceptoForm({ concepto, onTerminar }: Props) {
         e.stopPropagation()
         void form.handleSubmit()
       }}
+      className="tarjeta"
       style={{ display: 'grid', gap: '0.5rem', maxWidth: '28rem', margin: '0.75rem 0' }}
     >
       <form.Field
@@ -74,7 +91,7 @@ export function ConceptoForm({ concepto, onTerminar }: Props) {
               style={{ display: 'block', width: '100%' }}
             />
             {field.state.meta.errors.length > 0 && (
-              <span role="alert" style={{ color: 'crimson' }}>
+              <span role="alert" style={{ display: 'block', color: 'var(--error-texto)' }}>
                 {field.state.meta.errors.join(', ')}
               </span>
             )}
@@ -111,7 +128,7 @@ export function ConceptoForm({ concepto, onTerminar }: Props) {
               style={{ display: 'block', width: '100%' }}
             />
             {field.state.meta.errors.length > 0 && (
-              <span role="alert" style={{ color: 'crimson' }}>
+              <span role="alert" style={{ display: 'block', color: 'var(--error-texto)' }}>
                 {field.state.meta.errors.join(', ')}
               </span>
             )}
@@ -120,18 +137,13 @@ export function ConceptoForm({ concepto, onTerminar }: Props) {
       </form.Field>
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-        <button type="submit" disabled={mutacion.isPending}>
+        <button type="submit" className="btn-primario" disabled={mutacion.isPending}>
           {mutacion.isPending ? 'Guardando…' : concepto ? 'Guardar cambios' : 'Crear concepto'}
         </button>
         <button type="button" onClick={onTerminar} disabled={mutacion.isPending}>
           Cancelar
         </button>
       </div>
-      {mutacion.isError && (
-        <p role="alert" style={{ color: 'crimson', margin: 0 }}>
-          {textoError(mutacion.error, 'guardar el concepto')}
-        </p>
-      )}
     </form>
   )
 }
