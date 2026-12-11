@@ -1,18 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSession } from '../../context/session'
 import { queryClient, leerMotivoCierre, limpiarMotivoCierre } from '../../app/queryClient'
-import { Aviso } from '../../components/Aviso'
 
 const AVISOS = {
   sesion_expirada: 'Tu sesión expiró. Ingresá de nuevo.',
   usuario_inactivo: 'Tu usuario está inactivo o no está habilitado. Consultá con un administrador.',
 }
-
-// Que la sesión haya expirado es informativo; un usuario inactivo es algo a resolver con un administrador.
-const TIPO_AVISO = {
-  sesion_expirada: 'info',
-  usuario_inactivo: 'advertencia',
-} as const
 
 export function LoginPantalla() {
   const { iniciarSesion } = useSession()
@@ -44,24 +37,21 @@ export function LoginPantalla() {
   }
 
   return (
-    <div className="login-pagina">
-      <form onSubmit={enviar} className="tarjeta login-tarjeta">
-        <h1>Iniciar sesión</h1>
-        <p className="login-subtitulo">PreLiq · Preliquidación de alquileres</p>
-        <label className="campo">
-          Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </label>
-        <label className="campo">
-          Contraseña
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </label>
-        {aviso && !error && <Aviso tipo={TIPO_AVISO[aviso]}>{AVISOS[aviso]}</Aviso>}
-        {error && <Aviso tipo="error">{error}</Aviso>}
-        <button type="submit" className="btn-primario login-boton" disabled={enviando}>
-          {enviando ? 'Ingresando…' : 'Ingresar'}
-        </button>
-      </form>
-    </div>
+    <form onSubmit={enviar}>
+      <h1>Iniciar sesión</h1>
+      <label>
+        Email
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      </label>
+      <label>
+        Contraseña
+        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+      </label>
+      {aviso && !error && <p role="status">{AVISOS[aviso]}</p>}
+      {error && <p role="alert">{error}</p>}
+      <button type="submit" disabled={enviando}>
+        {enviando ? 'Ingresando…' : 'Ingresar'}
+      </button>
+    </form>
   )
 }

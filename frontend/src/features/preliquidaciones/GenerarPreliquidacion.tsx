@@ -1,7 +1,5 @@
 import { useState } from 'react'
 import { ApiError } from '../../services/api'
-import { avisarError, avisarExito } from '../../services/avisos'
-import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { useGenerarPreliquidacion, useVersiones } from './queries'
 import { ResumenPreliquidacion } from './ResumenPreliquidacion'
 import type { ConceptoPendiente, PreliquidacionOut } from './tipos'
@@ -56,22 +54,12 @@ export function GenerarPreliquidacion({ propiedadId, periodo }: Props) {
   const vigente = versiones.data?.[versiones.data.length - 1]
 
   const pendientes = pendientesDe(generar.error)
-  const cantidad = pendientes?.length ?? 0
 
   const enviar = (confirmar: boolean) => {
     setGenerada(null)
     generar.mutate(
       { propiedad_id: propiedadId, periodo, confirmar_pendientes: confirmar },
-      {
-        onSuccess: (p) => {
-          setGenerada(p)
-          avisarExito('Preliquidación generada', `Versión ${p.version} · total $ ${p.importe_total}`)
-        },
-        onError: (error) => {
-          // Los pendientes no son un error: abren el diálogo para que el usuario decida.
-          if (pendientesDe(error) === null) avisarError('No se pudo generar la preliquidación', textoError(error))
-        },
-      },
+      { onSuccess: (p) => setGenerada(p) },
     )
   }
 
@@ -85,30 +73,39 @@ export function GenerarPreliquidacion({ propiedadId, periodo }: Props) {
           Las versiones anteriores se conservan sin cambios y se consultan en "Preliquidaciones".
         </p>
       )}
-      <button type="button" className="btn-primario" disabled={generar.isPending} onClick={() => enviar(false)}>
+      <button type="button" disabled={generar.isPending} onClick={() => enviar(false)}>
         {generar.isPending ? 'Generando…' : vigente ? 'Generar nueva versión' : 'Generar preliquidación'}
       </button>
 
-      <ConfirmDialog
-        abierto={pendientes !== null}
-        onAbiertoChange={(siguiente) => {
-          if (!siguiente) generar.reset()
-        }}
-        titulo={`Hay ${cantidad} concepto${cantidad === 1 ? '' : 's'} sin cargar`}
-        descripcion={
-          'Podés cargarlos antes de generar, o generar igual: cada uno queda registrado como ' +
-          '"pendiente confirmado" en la preliquidación.'
-        }
-        etiquetaConfirmar="Generar igual"
-        pendiente={generar.isPending}
-        onConfirmar={() => enviar(true)}
-      >
-        <ul>
-          {pendientes?.map((p) => (
-            <li key={p.concepto_propiedad_id}>{p.concepto}</li>
-          ))}
-        </ul>
-      </ConfirmDialog>
+      {pendientes && (
+        <div role="alertdialog" aria-label="Conceptos pendientes"
+             style={{ border: '1px solid #b45309', padding: '0.75rem', marginTop: '0.75rem' }}>
+          <p style={{ marginTop: 0 }}>
+            <strong>Hay {pendientes.length} concepto{pendientes.length === 1 ? '' : 's'} sin cargar:</strong>
+          </p>
+          <ul>
+            {pendientes.map((p) => (
+              <li key={p.concepto_propiedad_id}>{p.concepto}</li>
+            ))}
+          </ul>
+          <p>
+            Podés cargarlos antes de generar, o generar igual: cada uno queda registrado como
+            "pendiente confirmado" en la preliquidación.
+          </p>
+          <button type="button" disabled={generar.isPending} onClick={() => enviar(true)}>
+            Generar igual
+          </button>{' '}
+          <button type="button" disabled={generar.isPending} onClick={() => generar.reset()}>
+            Cancelar
+          </button>
+        </div>
+      )}
+
+      {generar.isError && !pendientes && (
+        <p role="alert" style={{ color: 'crimson' }}>
+          {textoError(generar.error)}
+        </p>
+      )}
 
       {generada && <ResumenPreliquidacion preliquidacion={generada} vigente />}
     </section>
