@@ -1,8 +1,5 @@
 import { useState } from 'react'
-import { Aviso } from '../../components/Aviso'
-import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ApiError } from '../../services/api'
-import { avisarExito } from '../../services/avisos'
 import { useMarcarNoCorresponde } from './queries'
 import type { FilaChecklist } from './tipos'
 
@@ -26,50 +23,52 @@ interface Props {
 
 /**
  * HU-09: marcar una fila `pendiente` o `cargado` como no corresponde.
- * Pide confirmación en un diálogo antes de llamar al backend; si la fila está cargada,
- * avisa que se elimina el importe y el botón se ve como acción de peligro.
- * Si se cancela (botón o Esc), no cambia nada. Un error se muestra dentro del diálogo,
- * que queda abierto para reintentar o cancelar.
+ * Pide confirmación antes de llamar al backend; si la fila está cargada, avisa que se
+ * elimina el importe. Si se cancela, no cambia nada.
  */
 export function MarcarNoCorresponde({ fila, propiedadId, periodo }: Props) {
-  const [abierto, setAbierto] = useState(false)
+  const [confirmando, setConfirmando] = useState(false)
   const marcar = useMarcarNoCorresponde(propiedadId, periodo)
 
   if (fila.estado === 'no_corresponde') return null
 
-  const cargada = fila.estado === 'cargado'
-
-  return (
-    <>
-      <button type="button" onClick={() => setAbierto(true)}>
+  if (!confirmando) {
+    return (
+      <button type="button" onClick={() => setConfirmando(true)}>
         No corresponde
       </button>
-      <ConfirmDialog
-        abierto={abierto}
-        onAbiertoChange={(siguiente) => {
-          if (!siguiente) marcar.reset()
-          setAbierto(siguiente)
-        }}
-        titulo="Marcar como no corresponde"
-        descripcion={
-          cargada
-            ? `Se eliminará el importe de $ ${fila.importe}. ¿Marcar "${fila.concepto}" como no corresponde?`
-            : `¿Marcar "${fila.concepto}" como no corresponde?`
-        }
-        etiquetaConfirmar="Confirmar"
-        peligro={cargada}
-        pendiente={marcar.isPending}
-        onConfirmar={() =>
-          marcar.mutate(fila.id, {
-            onSuccess: () => {
-              setAbierto(false)
-              avisarExito('Marcado como no corresponde', fila.concepto)
-            },
-          })
-        }
+    )
+  }
+
+  return (
+    <span role="group" aria-label={`Confirmar no corresponde para ${fila.concepto}`}>
+      <span style={{ display: 'block' }}>
+        {fila.estado === 'cargado'
+          ? `Se eliminará el importe de $ ${fila.importe}. ¿Marcar "${fila.concepto}" como no corresponde?`
+          : `¿Marcar "${fila.concepto}" como no corresponde?`}
+      </span>
+      <button
+        type="button"
+        disabled={marcar.isPending}
+        onClick={() => marcar.mutate(fila.id, { onSuccess: () => setConfirmando(false) })}
       >
-        {marcar.isError && <Aviso tipo="error">{textoError(marcar.error)}</Aviso>}
-      </ConfirmDialog>
-    </>
+        {marcar.isPending ? 'Marcando…' : 'Confirmar'}
+      </button>{' '}
+      <button
+        type="button"
+        disabled={marcar.isPending}
+        onClick={() => {
+          marcar.reset()
+          setConfirmando(false)
+        }}
+      >
+        Cancelar
+      </button>
+      {marcar.isError && (
+        <span role="alert" style={{ display: 'block', color: 'crimson' }}>
+          {textoError(marcar.error)}
+        </span>
+      )}
+    </span>
   )
 }

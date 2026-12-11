@@ -1,8 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { Toaster } from 'sonner'
-import './estilos/tema.css'
 import { App } from './app/App'
 import { queryClient, registrarAlExpirarSesion, fijarMotivoCierre } from './app/queryClient'
 import { SessionProvider } from './context/SessionProvider'
@@ -24,7 +22,6 @@ createRoot(document.getElementById('root')!).render(
       <SessionProvider>
         <App />
       </SessionProvider>
-      <Toaster position="bottom-right" richColors closeButton />
     </QueryClientProvider>
   </StrictMode>,
 )
