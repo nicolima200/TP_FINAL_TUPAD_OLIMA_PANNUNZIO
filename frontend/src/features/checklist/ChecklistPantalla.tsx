@@ -1,4 +1,4 @@
-﻿import { useMemo, useState, type CSSProperties } from 'react'
+﻿import { useMemo, useState } from 'react'
 import { useForm } from '@tanstack/react-form'
 import {
   createColumnHelper,
@@ -8,8 +8,10 @@ import {
   useReactTable,
   type SortingState,
 } from '@tanstack/react-table'
+import { Aviso } from '../../components/Aviso'
 import { Cargando } from '../../components/Cargando'
 import { ApiError } from '../../services/api'
+import { avisarError, avisarExito } from '../../services/avisos'
 import { CargaImporte } from '../importes/CargaImporte'
 import { CorregirImporte } from '../importes/CorregirImporte'
 import { MarcarNoCorresponde } from './MarcarNoCorresponde'
@@ -28,12 +30,16 @@ const ETIQUETA_ESTADO: Record<EstadoChecklist, string> = {
 }
 
 // HU-09: cada estado se ve distinto. Un concepto en $0 está "Cargado" con importe;
-// uno que no corresponde no tiene importe y se muestra atenuado.
-const ESTILO_ESTADO: Record<EstadoChecklist, CSSProperties> = {
-  pendiente: { color: '#b45309', fontWeight: 'bold' },
-  cargado: { color: '#15803d' },
-  no_corresponde: { color: '#6b7280', fontStyle: 'italic' },
+// uno que no corresponde no tiene importe. Los colores salen de tema.css; el texto de la
+// etiqueta también dice el estado, así que no depende solo del color.
+const CLASE_ESTADO: Record<EstadoChecklist, string> = {
+  pendiente: 'estado-pendiente',
+  cargado: 'estado-cargado',
+  no_corresponde: 'estado-nocorresponde',
 }
+
+// Error de un campo del formulario: junto al campo, con el color de error del tema.
+const ESTILO_ERROR_CAMPO = { display: 'block', color: 'var(--error-texto)' } as const
 
 // El texto se elige según `codigo`, nunca según el mensaje del backend.
 function textoError(error: unknown): string {
@@ -77,7 +83,11 @@ export function ChecklistPantalla() {
 
   if (propiedades.isPending) return <Cargando />
   if (propiedades.isError) {
-    return <p role="alert">No se pudieron cargar las propiedades: {textoError(propiedades.error)}</p>
+    return (
+      <Aviso tipo="error" titulo="No se pudieron cargar las propiedades">
+        {textoError(propiedades.error)}
+      </Aviso>
+    )
   }
 
   return (
@@ -114,7 +124,7 @@ export function ChecklistPantalla() {
                 ))}
               </select>
               {field.state.meta.errors.length > 0 && (
-                <span role="alert" style={{ display: 'block', color: 'crimson' }}>
+                <span role="alert" style={ESTILO_ERROR_CAMPO}>
                   {field.state.meta.errors.join(', ')}
                 </span>
               )}
@@ -139,7 +149,7 @@ export function ChecklistPantalla() {
                 onBlur={field.handleBlur}
               />
               {field.state.meta.errors.length > 0 && (
-                <span role="alert" style={{ display: 'block', color: 'crimson' }}>
+                <span role="alert" style={ESTILO_ERROR_CAMPO}>
                   {field.state.meta.errors.join(', ')}
                 </span>
               )}
@@ -168,7 +178,13 @@ function ChecklistDelPeriodo({ propiedadId, periodo }: Seleccion) {
   const abrir = useAbrirPeriodo()
 
   if (checklist.isPending) return <Cargando />
-  if (checklist.isError) return <p role="alert">{textoError(checklist.error)}</p>
+  if (checklist.isError) {
+    return (
+      <Aviso tipo="error" titulo="No se pudo cargar el período">
+        {textoError(checklist.error)}
+      </Aviso>
+    )
+  }
 
   if (checklist.data === null) {
     return (
@@ -176,12 +192,20 @@ function ChecklistDelPeriodo({ propiedadId, periodo }: Seleccion) {
         <p>El período {nombreDelMes(periodo)} todavía no está abierto para esta propiedad.</p>
         <button
           type="button"
+          className="btn-primario"
           disabled={abrir.isPending}
-          onClick={() => abrir.mutate({ propiedad_id: propiedadId, periodo })}
+          onClick={() =>
+            abrir.mutate(
+              { propiedad_id: propiedadId, periodo },
+              {
+                onSuccess: () => avisarExito('Período abierto', nombreDelMes(periodo)),
+                onError: (error) => avisarError('No se pudo abrir el período', textoError(error)),
+              },
+            )
+          }
         >
           {abrir.isPending ? 'Abriendo…' : 'Abrir período'}
         </button>
-        {abrir.isError && <p role="alert">{textoError(abrir.error)}</p>}
       </div>
     )
   }
@@ -222,7 +246,7 @@ const crearColumnas = (propiedadId: string, periodo: string) => [
   col.accessor('estado', {
     header: 'Estado',
     cell: (i) => (
-      <span data-estado={i.getValue()} style={ESTILO_ESTADO[i.getValue()]}>
+      <span data-estado={i.getValue()} className={`estado ${CLASE_ESTADO[i.getValue()]}`}>
         {ETIQUETA_ESTADO[i.getValue()]}
       </span>
     ),
@@ -232,7 +256,7 @@ const crearColumnas = (propiedadId: string, periodo: string) => [
     // El importe viaja como cadena decimal: se muestra tal cual, sin convertir a float.
     cell: (i) => {
       const v = i.getValue()
-      if (i.row.original.estado === 'no_corresponde') return <span style={ESTILO_ESTADO.no_corresponde}>No aplica</span>
+      if (i.row.original.estado === 'no_corresponde') return <em>No aplica</em>
       return v == null ? '—' : `$ ${v}`
     },
   }),
