@@ -1,5 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { ApiError } from '../../services/api'
+import { avisarError, avisarExito } from '../../services/avisos'
+import { Aviso } from '../../components/Aviso'
 import type { FilaChecklist } from '../checklist/tipos'
 import { useCargarImporte } from './queries'
 
@@ -28,6 +30,12 @@ function textoError(error: unknown): string {
   return 'No se pudo cargar el importe.'
 }
 
+function esDuplicado(error: unknown): boolean {
+  return error instanceof ApiError && error.codigo === 'importe_duplicado'
+}
+
+const ESTILO_ERROR_CAMPO = { display: 'block', color: 'var(--error-texto)' } as const
+
 interface Props {
   fila: FilaChecklist
   propiedadId: string
@@ -41,12 +49,22 @@ export function CargaImporte({ fila, propiedadId, periodo }: Props) {
   const form = useForm({
     defaultValues: { importe: '' },
     onSubmit: ({ value }) => {
-      cargar.mutate({
-        propiedad_id: propiedadId,
-        periodo,
-        concepto_propiedad_id: fila.concepto_propiedad_id,
-        importe: normalizar(value.importe),
-      })
+      const importe = normalizar(value.importe)
+      cargar.mutate(
+        {
+          propiedad_id: propiedadId,
+          periodo,
+          concepto_propiedad_id: fila.concepto_propiedad_id,
+          importe,
+        },
+        {
+          onSuccess: () => avisarExito('Importe cargado', `${fila.concepto} · $ ${importe}`),
+          onError: (error) => {
+            // El duplicado no va como toast: tiene su aviso fijo más abajo (issue #36).
+            if (!esDuplicado(error)) avisarError('No se pudo cargar el importe', textoError(error))
+          },
+        },
+      )
     },
   })
 
@@ -54,17 +72,16 @@ export function CargaImporte({ fila, propiedadId, periodo }: Props) {
     // Issue #36: ante un duplicado el checklist se refresca y la fila pasa a `cargado`.
     // Antes el componente desaparecía con su mensaje; ahora el aviso queda visible hasta
     // que el usuario lo cierra, y muestra el importe que se conservó.
-    const duplicado = cargar.error instanceof ApiError && cargar.error.codigo === 'importe_duplicado'
-    if (!duplicado) return null
+    // Por eso este aviso no es un toast: un toast se iría solo a los 8 segundos.
+    if (!esDuplicado(cargar.error)) return null
     return (
-      <span role="alert" style={{ display: 'block', color: 'crimson' }}>
-        No se cargó: este concepto ya tenía un importe en el período (lo cargó otra persona o
-        otra pestaña). Se conservó el primero
-        {fila.importe != null ? `: $ ${fila.importe}` : ''}.{' '}
+      <Aviso tipo="error" titulo="No se cargó el importe">
+        Este concepto ya tenía un importe en el período (lo cargó otra persona o otra pestaña).
+        Se conservó el primero{fila.importe != null ? `: $ ${fila.importe}` : ''}.{' '}
         <button type="button" onClick={() => cargar.reset()}>
           Entendido
         </button>
-      </span>
+      </Aviso>
     )
   }
 
@@ -97,7 +114,7 @@ export function CargaImporte({ fila, propiedadId, periodo }: Props) {
               disabled={cargar.isPending}
             />
             {field.state.meta.errors.length > 0 && (
-              <span role="alert" style={{ display: 'block', color: 'crimson' }}>
+              <span role="alert" style={ESTILO_ERROR_CAMPO}>
                 {field.state.meta.errors.join(', ')}
               </span>
             )}
@@ -107,11 +124,6 @@ export function CargaImporte({ fila, propiedadId, periodo }: Props) {
       <button type="submit" disabled={cargar.isPending}>
         {cargar.isPending ? 'Cargando…' : 'Cargar'}
       </button>
-      {cargar.isError && (
-        <span role="alert" style={{ color: 'crimson' }}>
-          {textoError(cargar.error)}
-        </span>
-      )}
     </form>
   )
 }
