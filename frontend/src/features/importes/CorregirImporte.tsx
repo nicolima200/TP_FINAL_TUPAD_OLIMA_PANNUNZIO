@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useForm } from '@tanstack/react-form'
 import { ApiError } from '../../services/api'
+import { avisarError, avisarExito } from '../../services/avisos'
 import type { FilaChecklist } from '../checklist/tipos'
 import { useCorregirImporte } from './queries'
 
@@ -27,6 +28,8 @@ function textoError(error: unknown): string {
   return 'No se pudo corregir el importe.'
 }
 
+const ESTILO_ERROR_CAMPO = { display: 'block', color: 'var(--error-texto)' } as const
+
 interface Props {
   fila: FilaChecklist
   propiedadId: string
@@ -46,9 +49,16 @@ export function CorregirImporte({ fila, propiedadId, periodo }: Props) {
     defaultValues: { importe: fila.importe ?? '' },
     onSubmit: ({ value }) => {
       if (!fila.importe_id) return
+      const importe = normalizar(value.importe)
       corregir.mutate(
-        { importeId: fila.importe_id, datos: { importe: normalizar(value.importe) } },
-        { onSuccess: () => setEditando(false) },
+        { importeId: fila.importe_id, datos: { importe } },
+        {
+          onSuccess: () => {
+            setEditando(false)
+            avisarExito('Importe corregido', `${fila.concepto} · $ ${importe}. Generá una versión nueva para usarlo.`)
+          },
+          onError: (error) => avisarError('No se pudo corregir el importe', textoError(error)),
+        },
       )
     },
   })
@@ -102,21 +112,16 @@ export function CorregirImporte({ fila, propiedadId, periodo }: Props) {
               Cancelar
             </button>
             {field.state.meta.errors.length > 0 && (
-              <span role="alert" style={{ display: 'block', color: 'crimson' }}>
+              <span role="alert" style={ESTILO_ERROR_CAMPO}>
                 {field.state.meta.errors.join(', ')}
               </span>
             )}
           </span>
         )}
       </form.Field>
-      <span style={{ display: 'block', fontSize: '0.85em', color: '#6b7280' }}>
+      <span style={{ display: 'block', fontSize: '0.85em', color: 'var(--texto-suave)' }}>
         Las preliquidaciones ya generadas no cambian: generá una versión nueva para usar este valor.
       </span>
-      {corregir.isError && (
-        <span role="alert" style={{ display: 'block', color: 'crimson' }}>
-          {textoError(corregir.error)}
-        </span>
-      )}
     </form>
   )
 }
