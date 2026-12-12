@@ -845,7 +845,7 @@ export interface components {
             /** Nombre */
             nombre: string;
             /** Cuit Dni */
-            cuit_dni?: string | null;
+            cuit_dni: string;
             /** Email */
             email?: string | null;
             /** Telefono */
@@ -861,7 +861,7 @@ export interface components {
             /** Nombre */
             nombre: string;
             /** Cuit Dni */
-            cuit_dni?: string | null;
+            cuit_dni: string;
             /** Email */
             email?: string | null;
             /** Telefono */

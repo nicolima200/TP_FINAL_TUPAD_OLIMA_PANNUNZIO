@@ -1,4 +1,5 @@
 # modules/propiedades/schemas.py
+import re
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -18,6 +19,17 @@ def _texto_obligatorio(v: str | None) -> str:
     v = v.strip()
     if not v:
         raise ValueError("no puede estar vacío")
+    return v
+
+
+def _cuit_dni(v: str | None) -> str:
+    """Obligatorio. Se guarda como se escribió (sin espacios en los bordes), pero tiene que
+    ser un DNI (7 u 8 dígitos) o un CUIT/CUIL (11 dígitos), con o sin guiones o puntos."""
+    v = _texto_obligatorio(v)
+    if not re.fullmatch(r"[0-9.\- ]+", v):
+        raise ValueError("solo puede tener números, guiones o puntos")
+    if len(re.sub(r"[^0-9]", "", v)) not in (7, 8, 11):
+        raise ValueError("debe ser un DNI de 7 u 8 dígitos o un CUIT de 11")
     return v
 
 
@@ -72,7 +84,7 @@ class PropietarioOut(BaseModel):
 
     id: UUID
     nombre: str
-    cuit_dni: str | None = None
+    cuit_dni: str
     email: str | None = None
     telefono: str | None = None
     estado: Estado
@@ -80,22 +92,24 @@ class PropietarioOut(BaseModel):
 
 class PropietarioCrear(BaseModel):
     nombre: str = Field(min_length=1)
-    cuit_dni: str | None = None
+    cuit_dni: str = Field(min_length=1)  # obligatorio: distingue a dos propietarios con el mismo nombre
     email: str | None = None
     telefono: str | None = None
 
     _nombre = field_validator("nombre")(_texto_obligatorio)
-    _opcionales = field_validator("cuit_dni", "email", "telefono")(_texto_opcional)
+    _cuit = field_validator("cuit_dni")(_cuit_dni)
+    _opcionales = field_validator("email", "telefono")(_texto_opcional)
 
 
 class PropietarioActualizar(BaseModel):
     nombre: str | None = Field(default=None, min_length=1)
-    cuit_dni: str | None = None
+    cuit_dni: str | None = Field(default=None, min_length=1)  # si viene, no puede ser null ni vacío
     email: str | None = None
     telefono: str | None = None
 
     _nombre = field_validator("nombre")(_texto_obligatorio)
-    _opcionales = field_validator("cuit_dni", "email", "telefono")(_texto_opcional)
+    _cuit = field_validator("cuit_dni")(_cuit_dni)
+    _opcionales = field_validator("email", "telefono")(_texto_opcional)
 
 
 # --- Reparto vigente (HU-03, HU-04) -----------------------------------------------

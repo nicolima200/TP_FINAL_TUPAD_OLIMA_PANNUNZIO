@@ -47,10 +47,12 @@ function FilasReparto({ propiedadId, direccion, inicial, onTerminar }: FilasProp
   const sumaOk = !hayInvalidas && suma === 10000
   const puedeGuardar = filas.length > 0 && !hayInvalidas && sumaOk && !guardar.isPending
 
-  const nombre = (id: string) =>
-    propietarios.data?.find((p) => p.id === id)?.nombre ??
-    inicial.find((r) => r.propietario_id === id)?.nombre ??
-    id
+  // Nombre y CUIT/DNI: dos propietarios pueden llamarse igual, el CUIT/DNI los distingue.
+  const nombre = (id: string) => {
+    const p = propietarios.data?.find((x) => x.id === id)
+    if (p) return `${p.nombre} · ${p.cuit_dni}`
+    return inicial.find((r) => r.propietario_id === id)?.nombre ?? id
+  }
   const libres = (propietarios.data ?? []).filter(
     (p) => p.estado === 'activa' && !filas.some((f) => f.propietario_id === p.id),
   )
@@ -100,7 +102,7 @@ function FilasReparto({ propiedadId, direccion, inicial, onTerminar }: FilasProp
         onChange={(e) => e.target.value &&
           setFilas((actual) => [...actual, { propietario_id: e.target.value, porcentaje: '' }])}>
         <option value="">Agregar propietario…</option>
-        {libres.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+        {libres.map((p) => <option key={p.id} value={p.id}>{p.nombre} · {p.cuit_dni}</option>)}
       </select>
 
       {/* La suma está siempre a la vista: verde si da 100, ámbar mientras falte, sobre

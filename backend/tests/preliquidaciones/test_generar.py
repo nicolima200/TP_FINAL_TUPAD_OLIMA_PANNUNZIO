@@ -73,7 +73,9 @@ def armar(crear_usuario, make_token, auth, monkeypatch):
                             {"cp": cp, "per": periodo, "imp": importe, "u": uid})
             for propietario, porcentaje in zip(PROPIETARIOS, reparto):
                 if propietario not in propietarios_creados:
-                    conn.execute(text("""INSERT INTO propietario (id, nombre) VALUES (:id, :n)
+                    # CUIT al azar de 11 dígitos: el CUIT/DNI es obligatorio y único.
+                    conn.execute(text("""INSERT INTO propietario (id, nombre, cuit_dni)
+                                         VALUES (:id, :n, lpad((random() * 1e11)::bigint::text, 11, '0'))
                                          ON CONFLICT (id) DO NOTHING"""),
                                  {"id": propietario, "n": f"Propietario {str(propietario)[-1]}"})
                     propietarios_creados.add(propietario)

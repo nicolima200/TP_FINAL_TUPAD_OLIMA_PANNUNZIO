@@ -46,7 +46,9 @@ def escenario(crear_usuario, make_token, auth):
             cps.append(cp)
         for i in range(2):
             propietario = conn.execute(
-                text("INSERT INTO propietario (nombre) VALUES (:n) RETURNING id"),
+                text("""INSERT INTO propietario (nombre, cuit_dni)
+                        -- CUIT al azar de 11 dígitos: el CUIT/DNI es obligatorio y único
+                        VALUES (:n, lpad((random() * 1e11)::bigint::text, 11, '0')) RETURNING id"""),
                 {"n": f"Propietario {i} {sufijo}"}).scalar_one()
             conn.execute(text("""INSERT INTO propiedad_propietario (propiedad_id, propietario_id, porcentaje)
                                  VALUES (:p, :o, 50)"""), {"p": prop, "o": propietario})

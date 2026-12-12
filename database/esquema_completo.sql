@@ -63,14 +63,15 @@ CREATE TABLE propiedad (
 CREATE TABLE propietario (
     id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     nombre    TEXT NOT NULL,
-    cuit_dni  TEXT,
+    cuit_dni  TEXT NOT NULL,
     email     TEXT,
     estado    TEXT NOT NULL DEFAULT 'activa'
               CHECK (estado IN ('activa', 'inactiva')),
     telefono  TEXT
 );
 
--- CUIT/DNI y email no se repiten entre propietarios (los NULL no cuentan).
+-- CUIT/DNI es obligatorio: distingue a dos propietarios con el mismo nombre.
+-- CUIT/DNI y email no se repiten entre propietarios (un email NULL no cuenta).
 -- El CUIT/DNI se compara solo por sus digitos: '20-12345678-9' y '20123456789'
 -- son el mismo. El email se compara sin distinguir mayusculas.
 CREATE UNIQUE INDEX uq_propietario_cuit_dni

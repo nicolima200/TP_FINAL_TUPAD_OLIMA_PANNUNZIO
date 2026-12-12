@@ -45,7 +45,9 @@ def _propiedad_con_propietarios(conn, cantidad: int):
     propiedad_id = conn.execute(
         text("INSERT INTO propiedad (direccion) VALUES ('Calle Falsa 123') RETURNING id")
     ).scalar()
-    propietarios = [conn.execute(text("INSERT INTO propietario (nombre) VALUES (:n) RETURNING id"),
+    propietarios = [conn.execute(text("""INSERT INTO propietario (nombre, cuit_dni)
+                                         -- CUIT al azar de 11 dígitos: el CUIT/DNI es obligatorio y único
+                                         VALUES (:n, lpad((random() * 1e11)::bigint::text, 11, '0')) RETURNING id"""),
                                  {"n": f"Propietario {i}"}).scalar()
                     for i in range(cantidad)]
     return propiedad_id, propietarios
