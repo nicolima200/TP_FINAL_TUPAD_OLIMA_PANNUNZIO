@@ -42,8 +42,9 @@ function FilasReparto({ propiedadId, direccion, inicial, onTerminar }: FilasProp
 
   const centesimas = filas.map((f) => aCentesimas(f.porcentaje))
   const hayInvalidas = centesimas.some((c) => c === null || c <= 0 || c > 10000)
+  // Con algún porcentaje inválido la suma no se puede calcular: no se muestra como correcta.
   const suma = centesimas.reduce<number>((total, c) => total + (c ?? 0), 0)
-  const sumaOk = suma === 10000
+  const sumaOk = !hayInvalidas && suma === 10000
   const puedeGuardar = filas.length > 0 && !hayInvalidas && sumaOk && !guardar.isPending
 
   const nombre = (id: string) =>
@@ -102,11 +103,16 @@ function FilasReparto({ propiedadId, direccion, inicial, onTerminar }: FilasProp
         {libres.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
       </select>
 
-      {/* La suma está siempre a la vista: verde si da 100, ámbar mientras falte o sobre. */}
-      <Aviso tipo={sumaOk ? 'exito' : 'advertencia'}>
-        Suma: <strong>{aTexto(suma)} %</strong>{' '}
-        {sumaOk ? '' : suma < 10000 ? `(faltan ${aTexto(10000 - suma)})` : `(sobran ${aTexto(suma - 10000)})`}
-      </Aviso>
+      {/* La suma está siempre a la vista: verde si da 100, ámbar mientras falte, sobre
+          o haya un porcentaje inválido (en ese caso no se puede calcular). */}
+      {hayInvalidas ? (
+        <Aviso tipo="advertencia">Suma: no se puede calcular hasta corregir los porcentajes inválidos.</Aviso>
+      ) : (
+        <Aviso tipo={sumaOk ? 'exito' : 'advertencia'}>
+          Suma: <strong>{aTexto(suma)} %</strong>{' '}
+          {sumaOk ? '' : suma < 10000 ? `(faltan ${aTexto(10000 - suma)})` : `(sobran ${aTexto(suma - 10000)})`}
+        </Aviso>
+      )}
       {hayInvalidas && (
         <Aviso tipo="error">Cada porcentaje debe ser mayor que 0 y hasta 100, con hasta 2 decimales.</Aviso>
       )}
