@@ -8,6 +8,12 @@ export function textoError(error: unknown, accion: string): string {
         return 'La propiedad ya no existe. Recargá la lista.'
       case 'propietario_no_encontrado':
         return 'El propietario ya no existe. Recargá la lista.'
+      case 'propietario_duplicado': {
+        const campo = (error.detalle as { campo?: string } | null)?.campo
+        return campo === 'email'
+          ? 'Ya existe otro propietario con ese email.'
+          : 'Ya existe otro propietario con ese CUIT/DNI.'
+      }
       case 'propietario_repetido':
         return 'Un propietario no puede aparecer dos veces en la misma propiedad.'
       case 'reparto_suma_invalida':

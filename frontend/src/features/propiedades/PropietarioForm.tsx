@@ -12,6 +12,16 @@ interface Props {
 
 const vacioANull = (v: string) => v.trim() || null
 
+// Igual que el backend: DNI de 7 u 8 dígitos o CUIT de 11, con o sin guiones o puntos.
+function errorCuitDni(valor: string): string | undefined {
+  const v = valor.trim()
+  if (!v) return 'El CUIT/DNI es obligatorio'
+  if (!/^[0-9.\- ]+$/.test(v)) return 'Solo números, guiones o puntos'
+  const digitos = v.replace(/\D/g, '').length
+  if (![7, 8, 11].includes(digitos)) return 'Debe ser un DNI de 7 u 8 dígitos o un CUIT de 11'
+  return undefined
+}
+
 /** HU-03: alta y edición de un propietario. */
 export function PropietarioForm({ propietario, onTerminar }: Props) {
   const crear = useCrearPropietario()
@@ -28,7 +38,7 @@ export function PropietarioForm({ propietario, onTerminar }: Props) {
     onSubmit: ({ value }) => {
       const datos = {
         nombre: value.nombre.trim(),
-        cuit_dni: vacioANull(value.cuit_dni),
+        cuit_dni: value.cuit_dni.trim(),
         email: vacioANull(value.email),
         telefono: vacioANull(value.telefono),
       }
@@ -55,7 +65,7 @@ export function PropietarioForm({ propietario, onTerminar }: Props) {
     },
   })
 
-  const campoOpcional = (name: 'cuit_dni' | 'email' | 'telefono', etiqueta: string) => (
+  const campoOpcional = (name: 'email' | 'telefono', etiqueta: string) => (
     <form.Field name={name}>
       {(field) => (
         <label>
@@ -106,7 +116,27 @@ export function PropietarioForm({ propietario, onTerminar }: Props) {
           </label>
         )}
       </form.Field>
-      {campoOpcional('cuit_dni', 'CUIT / DNI')}
+      <form.Field name="cuit_dni" validators={{ onSubmit: ({ value }) => errorCuitDni(value) }}>
+        {(field) => (
+          <label>
+            CUIT / DNI
+            <input
+              value={field.state.value}
+              onChange={(e) => field.handleChange(e.target.value)}
+              onBlur={field.handleBlur}
+              disabled={mutacion.isPending}
+              inputMode="numeric"
+              placeholder="20-12345678-9"
+              style={{ display: 'block', width: '100%' }}
+            />
+            {field.state.meta.errors.length > 0 && (
+              <span role="alert" style={{ display: 'block', color: 'var(--error-texto)' }}>
+                {field.state.meta.errors.join(', ')}
+              </span>
+            )}
+          </label>
+        )}
+      </form.Field>
       {campoOpcional('email', 'Email')}
       {campoOpcional('telefono', 'Teléfono')}
 

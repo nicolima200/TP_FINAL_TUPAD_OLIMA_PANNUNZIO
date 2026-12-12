@@ -69,7 +69,9 @@ def _propiedad() -> str:
 
 def _propietario(nombre: str) -> str:
     with get_engine().begin() as conn:
-        return str(conn.execute(text("INSERT INTO propietario (nombre) VALUES (:n) RETURNING id"),
+        return str(conn.execute(text("""INSERT INTO propietario (nombre, cuit_dni)
+                                        -- CUIT al azar de 11 dígitos: el CUIT/DNI es obligatorio y único
+                                        VALUES (:n, lpad((random() * 1e11)::bigint::text, 11, '0')) RETURNING id"""),
                                 {"n": f"{PREFIJO} {nombre} {uuid.uuid4().hex[:6]}"}).scalar_one())
 
 

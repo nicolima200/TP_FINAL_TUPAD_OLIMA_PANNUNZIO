@@ -27,7 +27,7 @@ export function PropietariosLista() {
 
   const columnas = [
     col.accessor('nombre', { header: 'Nombre' }),
-    col.accessor('cuit_dni', { header: 'CUIT / DNI', cell: (i) => i.getValue() ?? '—' }),
+    col.accessor('cuit_dni', { header: 'CUIT / DNI' }),
     col.accessor('email', { header: 'Email', cell: (i) => i.getValue() ?? '—' }),
     col.accessor('telefono', { header: 'Teléfono', cell: (i) => i.getValue() ?? '—' }),
     col.display({

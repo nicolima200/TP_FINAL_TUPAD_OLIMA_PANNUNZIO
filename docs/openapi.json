@@ -924,6 +924,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1086,6 +1096,16 @@
           },
           "404": {
             "description": "El recurso no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual",
             "content": {
               "application/json": {
                 "schema": {
@@ -3491,7 +3511,8 @@
           "cuit_dni": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -3533,14 +3554,8 @@
             "title": "Nombre"
           },
           "cuit_dni": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "minLength": 1,
             "title": "Cuit Dni"
           },
           "email": {
@@ -3568,7 +3583,8 @@
         },
         "type": "object",
         "required": [
-          "nombre"
+          "nombre",
+          "cuit_dni"
         ],
         "title": "PropietarioCrear"
       },
@@ -3584,14 +3600,7 @@
             "title": "Nombre"
           },
           "cuit_dni": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Cuit Dni"
           },
           "email": {
@@ -3629,6 +3638,7 @@
         "required": [
           "id",
           "nombre",
+          "cuit_dni",
           "estado"
         ],
         "title": "PropietarioOut"

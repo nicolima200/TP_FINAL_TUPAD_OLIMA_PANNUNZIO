@@ -845,7 +845,7 @@ export interface components {
             /** Nombre */
             nombre: string;
             /** Cuit Dni */
-            cuit_dni?: string | null;
+            cuit_dni: string;
             /** Email */
             email?: string | null;
             /** Telefono */
@@ -861,7 +861,7 @@ export interface components {
             /** Nombre */
             nombre: string;
             /** Cuit Dni */
-            cuit_dni?: string | null;
+            cuit_dni: string;
             /** Email */
             email?: string | null;
             /** Telefono */
@@ -1673,6 +1673,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorRespuesta"];
                 };
             };
+            /** @description Conflicto con el estado actual */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRespuesta"];
+                };
+            };
             /** @description Datos de entrada inválidos */
             422: {
                 headers: {
@@ -1786,6 +1795,15 @@ export interface operations {
             };
             /** @description El recurso no existe */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRespuesta"];
+                };
+            };
+            /** @description Conflicto con el estado actual */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

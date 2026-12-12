@@ -41,7 +41,7 @@ class Propietario(SQLModel, table=True):
                          server_default=text("gen_random_uuid()")),
     )
     nombre: str
-    cuit_dni: str | None = None
+    cuit_dni: str
     email: str | None = None
     telefono: str | None = None
     estado: str = Field(default="activa")  # CHECK (estado IN ('activa', 'inactiva'))

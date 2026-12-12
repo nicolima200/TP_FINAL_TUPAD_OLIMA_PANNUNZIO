@@ -36,6 +36,18 @@ def _propietario_no_encontrado(propietario_id: UUID) -> AppError:
     )
 
 
+_CAMPO_DUPLICADO = {"cuit_dni": "ese CUIT/DNI", "email": "ese email"}
+
+
+def _propietario_duplicado(campo: str, valor: str | None) -> AppError:
+    return AppError(
+        409,
+        "propietario_duplicado",
+        f"Ya existe un propietario con {_CAMPO_DUPLICADO[campo]}",
+        {"campo": campo, "valor": valor},
+    )
+
+
 # --- Propiedades ---------------------------------------------------------------
 
 
@@ -80,16 +92,22 @@ def obtener_propietario(session: Session, propietario_id: UUID) -> Propietario:
 
 
 def crear_propietario(session: Session, datos: PropietarioCrear) -> Propietario:
-    return repository.crear_propietario(session, datos.model_dump())
+    valores = datos.model_dump()
+    try:
+        return repository.crear_propietario(session, valores)
+    except repository.PropietarioDuplicado as e:
+        raise _propietario_duplicado(e.campo, valores[e.campo]) from None
 
 
 def actualizar_propietario(
     session: Session, propietario_id: UUID, datos: PropietarioActualizar
 ) -> Propietario:
     propietario = obtener_propietario(session, propietario_id)
-    return repository.actualizar_propietario(
-        session, propietario, datos.model_dump(exclude_unset=True)
-    )
+    cambios = datos.model_dump(exclude_unset=True)
+    try:
+        return repository.actualizar_propietario(session, propietario, cambios)
+    except repository.PropietarioDuplicado as e:
+        raise _propietario_duplicado(e.campo, cambios.get(e.campo)) from None
 
 
 # --- Reparto (HU-03 criterio 2, HU-04) --------------------------------------------
