@@ -2,6 +2,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import delete
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.modules.propiedades.models import Propiedad, PropiedadPropietario, Propietario
@@ -35,6 +36,32 @@ def actualizar(session: Session, propiedad: Propiedad, cambios: dict) -> Propied
 
 # --- Propietarios --------------------------------------------------------------
 
+# Índices únicos de propietario (esquema_completo.sql, migración 003) y el campo que cuidan.
+_UQ_PROPIETARIO = {"uq_propietario_cuit_dni": "cuit_dni", "uq_propietario_email_ci": "email"}
+
+
+class PropietarioDuplicado(Exception):
+    """Ya existe otro propietario con ese CUIT/DNI o ese email."""
+
+    def __init__(self, campo: str):
+        super().__init__(campo)
+        self.campo = campo
+
+
+def _confirmar_propietario(session: Session) -> None:
+    """COMMIT. El repetido se detecta por la restricción de la base, no con una consulta
+    previa (convención 7): así también se cubren dos altas simultáneas."""
+    try:
+        session.commit()
+    except IntegrityError as e:
+        session.rollback()
+        diag = getattr(e.orig, "diag", None)
+        campo = _UQ_PROPIETARIO.get(getattr(diag, "constraint_name", None))
+        if campo is not None:
+            raise PropietarioDuplicado(campo) from e
+        raise
+
+
 def listar_propietarios(session: Session) -> list[Propietario]:
     return list(session.exec(select(Propietario).order_by(Propietario.nombre)).all())
 
@@ -46,7 +73,7 @@ def obtener_propietario(session: Session, propietario_id: UUID) -> Propietario |
 def crear_propietario(session: Session, datos: dict) -> Propietario:
     propietario = Propietario(**datos)
     session.add(propietario)
-    session.commit()
+    _confirmar_propietario(session)
     session.refresh(propietario)
     return propietario
 
@@ -55,7 +82,7 @@ def actualizar_propietario(session: Session, propietario: Propietario, cambios: 
     for campo, valor in cambios.items():
         setattr(propietario, campo, valor)
     session.add(propietario)
-    session.commit()
+    _confirmar_propietario(session)
     session.refresh(propietario)
     return propietario
 

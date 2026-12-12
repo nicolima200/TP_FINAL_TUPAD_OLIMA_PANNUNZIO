@@ -59,8 +59,10 @@ def listar_propietarios(session: Session = Depends(get_session)):
     return service.listar_propietarios(session)
 
 
-@_propietarios.post("", response_model=PropietarioOut, status_code=status.HTTP_201_CREATED)
+@_propietarios.post("", response_model=PropietarioOut, status_code=status.HTTP_201_CREATED,
+                   responses=errores(409))
 def crear_propietario(datos: PropietarioCrear, session: Session = Depends(get_session)):
+    # 409 propietario_duplicado si el CUIT/DNI o el email ya son de otro propietario.
     return service.crear_propietario(session, datos)
 
 
@@ -69,7 +71,8 @@ def obtener_propietario(propietario_id: UUID, session: Session = Depends(get_ses
     return service.obtener_propietario(session, propietario_id)
 
 
-@_propietarios.patch("/{propietario_id}", response_model=PropietarioOut, responses=errores(404))
+@_propietarios.patch("/{propietario_id}", response_model=PropietarioOut,
+                    responses=errores(404, 409))
 def actualizar_propietario(propietario_id: UUID, datos: PropietarioActualizar,
                            session: Session = Depends(get_session)):
     return service.actualizar_propietario(session, propietario_id, datos)

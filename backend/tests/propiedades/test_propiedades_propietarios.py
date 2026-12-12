@@ -161,3 +161,64 @@ def test_editar_propietario_nombre_null_422(client, headers):
     creado = client.post("/propietarios", json={"nombre": _nombre()}, headers=headers).json()
     r = client.patch(f"/propietarios/{creado['id']}", json={"nombre": None}, headers=headers)
     assert r.status_code == 422
+
+
+# --- CUIT/DNI y email únicos ----------------------------------------------------
+
+def _cuit() -> str:
+    """CUIT al azar para que el test no choque con otros datos de la base."""
+    d = f"{uuid.uuid4().int % 10**11:011d}"
+    return f"{d[:2]}-{d[2:10]}-{d[10]}"
+
+
+def _email() -> str:
+    return f"{uuid.uuid4().hex[:8]}@test.local"
+
+
+@pytest.mark.parametrize(("campo", "repetido"), [
+    ("cuit_dni", lambda v: v),
+    ("cuit_dni", lambda v: v.replace("-", "")),  # mismo CUIT sin guiones
+    ("email", lambda v: v),
+    ("email", lambda v: v.upper()),  # mismo email en mayúsculas
+])
+def test_alta_con_cuit_o_email_repetido_409(client, headers, campo, repetido):
+    valor = _cuit() if campo == "cuit_dni" else _email()
+    assert client.post("/propietarios", json={"nombre": _nombre(), campo: valor},
+                       headers=headers).status_code == 201
+
+    r = client.post("/propietarios", json={"nombre": _nombre(), campo: repetido(valor)},
+                    headers=headers)
+
+    assert r.status_code == 409, r.text
+    assert r.json()["codigo"] == "propietario_duplicado"
+    assert r.json()["detalle"]["campo"] == campo
+    with get_engine().connect() as conn:
+        cantidad = conn.execute(text("SELECT count(*) FROM propietario WHERE nombre LIKE :p"),
+                                {"p": f"{PREFIJO}%"}).scalar_one()
+    assert cantidad == 1  # el segundo no se guardó
+
+
+@pytest.mark.parametrize("campo", ["cuit_dni", "email"])
+def test_editar_poniendo_cuit_o_email_de_otro_409(client, headers, campo):
+    valor = _cuit() if campo == "cuit_dni" else _email()
+    client.post("/propietarios", json={"nombre": _nombre(), campo: valor}, headers=headers)
+    otro = client.post("/propietarios", json={"nombre": _nombre()}, headers=headers).json()
+
+    r = client.patch(f"/propietarios/{otro['id']}", json={campo: valor}, headers=headers)
+
+    assert r.status_code == 409, r.text
+    assert r.json()["codigo"] == "propietario_duplicado"
+    assert client.get(f"/propietarios/{otro['id']}", headers=headers).json()[campo] is None
+
+
+def test_sin_cuit_ni_email_se_pueden_repetir_y_editar_el_propio_no_choca(client, headers):
+    # Los null no cuentan como repetidos.
+    for _ in range(2):
+        assert client.post("/propietarios", json={"nombre": _nombre()},
+                           headers=headers).status_code == 201
+    # Volver a guardar el mismo CUIT y email en el mismo propietario no es un duplicado.
+    datos = {"cuit_dni": _cuit(), "email": _email()}
+    creado = client.post("/propietarios", json={"nombre": _nombre(), **datos},
+                         headers=headers).json()
+    r = client.patch(f"/propietarios/{creado['id']}", json=datos, headers=headers)
+    assert r.status_code == 200, r.text

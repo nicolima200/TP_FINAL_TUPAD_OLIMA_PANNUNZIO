@@ -70,6 +70,13 @@ CREATE TABLE propietario (
     telefono  TEXT
 );
 
+-- CUIT/DNI y email no se repiten entre propietarios (los NULL no cuentan).
+-- El CUIT/DNI se compara solo por sus digitos: '20-12345678-9' y '20123456789'
+-- son el mismo. El email se compara sin distinguir mayusculas.
+CREATE UNIQUE INDEX uq_propietario_cuit_dni
+    ON propietario (NULLIF(regexp_replace(cuit_dni, '[^0-9]', '', 'g'), ''));
+CREATE UNIQUE INDEX uq_propietario_email_ci ON propietario (lower(email));
+
 -- El % de reparto es vigente por propiedad y un propietario no se repite en la misma propiedad.
 -- Que los porcentajes de una propiedad sumen 100 se valida en el backend, y los cambios
 -- se aplican como UNA transaccion que reemplaza todas las filas de la propiedad y valida
