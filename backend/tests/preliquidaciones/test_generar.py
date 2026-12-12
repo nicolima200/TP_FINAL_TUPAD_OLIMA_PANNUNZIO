@@ -35,6 +35,8 @@ def armar(crear_usuario, make_token, auth, monkeypatch):
     Las tablas de la preliquidación son inmutables (triggers). Para limpiar, el cierre
     usa session_replication_role = replica, que apaga los triggers SOLO en esa conexión
     de la base de pruebas. Nunca se hace algo así fuera de los tests.
+    Lo mismo para armar un reparto que no suma 100: la base lo rechaza
+    (tg_propiedad_propietario_suma_100) y el test necesita forzarlo para probar el 409.
     """
     monkeypatch.setattr(get_settings(), "umbral_variacion_default_pct", Decimal("30.00"))
     uid = crear_usuario("operador")
@@ -45,6 +47,8 @@ def armar(crear_usuario, make_token, auth, monkeypatch):
         sufijo = uuid.uuid4().hex[:8]
         cps = []
         with get_engine().begin() as conn:
+            if reparto and sum(Decimal(p) for p in reparto) != 100:
+                conn.execute(text("SET LOCAL session_replication_role = replica"))
             prop = conn.execute(text("INSERT INTO propiedad (direccion) VALUES (:d) RETURNING id"),
                                 {"d": f"Calle de prueba {sufijo}"}).scalar_one()
             creadas.append(prop)

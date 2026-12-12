@@ -78,9 +78,10 @@ CREATE UNIQUE INDEX uq_propietario_cuit_dni
 CREATE UNIQUE INDEX uq_propietario_email_ci ON propietario (lower(email));
 
 -- El % de reparto es vigente por propiedad y un propietario no se repite en la misma propiedad.
--- Que los porcentajes de una propiedad sumen 100 se valida en el backend, y los cambios
--- se aplican como UNA transaccion que reemplaza todas las filas de la propiedad y valida
--- la suma antes del COMMIT (nunca se pasa por estados intermedios invalidos).
+-- Que los porcentajes de una propiedad sumen 100 se valida en el backend y, como resguardo,
+-- en la base (trigger tg_propiedad_propietario_suma_100, mas abajo). Los cambios se aplican
+-- como UNA transaccion que reemplaza todas las filas de la propiedad y valida la suma
+-- antes del COMMIT (nunca se pasa por estados intermedios invalidos).
 -- Las preliquidaciones pasadas quedan protegidas por su propia copia en reparto.
 -- Extension futura (no implementada): vigencia temporal por fila.
 CREATE TABLE propiedad_propietario (
@@ -91,6 +92,42 @@ CREATE TABLE propiedad_propietario (
                    CHECK (porcentaje > 0 AND porcentaje <= 100),
     UNIQUE (propiedad_id, propietario_id)
 );
+
+-- Los porcentajes de una propiedad suman 100 (o la propiedad no tiene filas todavia).
+-- El backend ya lo valida antes de guardar; este trigger es el resguardo de la base:
+-- tambien rechaza un INSERT/UPDATE/DELETE directo que deje la suma distinta de 100.
+-- Es DEFERRABLE INITIALLY DEFERRED: se controla al hacer COMMIT, no fila por fila.
+-- Asi el reemplazo del backend (borrar todas las filas e insertar las nuevas en UNA
+-- transaccion) pasa por estados intermedios sin error y solo se mira el resultado final.
+CREATE FUNCTION validar_suma_reparto_vigente() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_propiedad UUID;
+    v_suma      NUMERIC;
+BEGIN
+    FOREACH v_propiedad IN ARRAY ARRAY[
+        CASE WHEN TG_OP <> 'DELETE' THEN NEW.propiedad_id END,
+        CASE WHEN TG_OP <> 'INSERT' THEN OLD.propiedad_id END
+    ] LOOP
+        CONTINUE WHEN v_propiedad IS NULL;
+        SELECT SUM(porcentaje) INTO v_suma
+        FROM propiedad_propietario
+        WHERE propiedad_id = v_propiedad;
+        -- NULL = la propiedad se quedo sin filas: es valido (todavia no tiene reparto).
+        IF v_suma IS NOT NULL AND v_suma <> 100 THEN
+            RAISE EXCEPTION 'Los porcentajes de la propiedad % suman % y deben sumar 100',
+                v_propiedad, v_suma
+                USING ERRCODE = 'check_violation';
+        END IF;
+    END LOOP;
+    RETURN NULL;
+END;
+$$;
+
+CREATE CONSTRAINT TRIGGER tg_propiedad_propietario_suma_100
+    AFTER INSERT OR UPDATE OR DELETE ON propiedad_propietario
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION validar_suma_reparto_vigente();
 
 -- ---------------------------------------------------------------------
 -- Catalogo de conceptos y plantilla por propiedad (modulos 3 y 4)
